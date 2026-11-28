@@ -1,0 +1,54 @@
+{
+  "name": "mes-idees",
+  "productName": "Mes Idees",
+  "version": "1.0.0",
+  "description": "Un logiciel gratuit de cartes mentales",
+  "main": "main.js",
+  "author": "Maxence",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --ia32 --arm64",
+    "dist:mac": "electron-builder --mac dmg --x64 --arm64"
+  },
+  "build": {
+    "appId": "fr.maxence.mesidees",
+    "productName": "Mes Idees",
+    "copyright": "Maxence",
+    "directories": {
+      "output": "dist"
+    },
+    "afterSign": "build/adhoc-sign.js",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": "msi"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "target": "dmg",
+      "category": "public.app-category.productivity"
+    },
+    "dmg": {
+      "artifactName": "MesIdees-${version}-${arch}.${ext}"
+    },
+    "msi": {
+      "artifactName": "MesIdees-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mes Idees",
+      "runAfterFinish": true,
+      "warningsAsErrors": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
