@@ -1,6 +1,6 @@
 # Mes Idées
 
-Un logiciel de cartes mentales pour Windows et Mac. Tout est gratuit : aucun compte, aucun abonnement, aucune connexion.
+Un logiciel de cartes mentales pour Windows et Mac. Tout est gratuit : aucun compte, aucun abonnement. Internet ne sert qu'à chercher les mises à jour sur GitHub.
 
 ## Fonctionnalités
 
@@ -9,7 +9,9 @@ Un logiciel de cartes mentales pour Windows et Mac. Tout est gratuit : aucun com
 - Ajouter, modifier, déplacer (glisser-déposer) et supprimer des idées
 - **Style** : formes, couleurs, bordures, taille et alignement du texte, thèmes de couleurs, tracé des branches, police, fond de page
 - **Mode exposé** : la carte est présentée branche par branche, en plein écran
-- **Préférences** : apparence, démarrage, zoom, orthographe, raccourcis clavier personnalisables
+- **Réglages** : démarrage, zoom, molette, orthographe, couleur principale, taille de l'interface, valeurs des nouvelles cartes, qualité des images, raccourcis clavier
+- **Sauvegarde** : exporter et importer toutes ses cartes dans un seul fichier
+- **Mise à jour** : chercher, télécharger et installer une nouvelle version depuis les réglages
 - Notes sur chaque idée, branches repliables, zoom, recherche, annuler / rétablir
 - Sauvegarde automatique, et fichiers `.idees` à ouvrir et enregistrer
 - Export en image PNG, en SVG ou en texte (Markdown)

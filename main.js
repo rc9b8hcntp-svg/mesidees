@@ -1,6 +1,14 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const { checkForUpdate, listReleases } = require('./updater');
+const { downloadFile } = require('./downloader');
+
+const UPDATE_REPO = 'rc9b8hcntp-svg/mesidees';
+// Seuls les installeurs publiés dans ce dépôt peuvent être téléchargés.
+const ASSET_URL = new RegExp(`^https://github\\.com/${UPDATE_REPO}/releases/download/[^/\\s]+/[\\w.+-]+\\.(msi|dmg)$`, 'i');
+let lastAsset = null;
+let downloading = false;
 
 let win = null;
 const autosaveFile = () => path.join(app.getPath('userData'), 'autosave.json');
@@ -147,13 +155,65 @@ ipcMain.handle('save', async (_e, { content, path: current, name }) => {
 });
 
 ipcMain.handle('export', async (_e, { name, ext, data }) => {
-  if (!['png', 'svg', 'md'].includes(ext)) return false;
+  if (!['png', 'svg', 'md', 'json'].includes(ext)) return false;
   const r = await dialog.showSaveDialog(win, {
     defaultPath: path.join(app.getPath('documents'), path.basename(name)),
     filters: [{ name: ext.toUpperCase(), extensions: [ext] }]
   });
   if (r.canceled || !r.filePath) return false;
   writeSafe(r.filePath, Buffer.from(data));
+  return true;
+});
+
+ipcMain.handle('app-version', () => app.getVersion());
+ipcMain.handle('update-list', () => listReleases(UPDATE_REPO));
+ipcMain.handle('update-check', async (_e, tag) => {
+  const r = await checkForUpdate(UPDATE_REPO, app.getVersion(), tag);
+  // L'adresse du fichier reste ici : la page ne peut pas choisir quoi télécharger.
+  lastAsset = r.asset || null;
+  if (r.asset) r.asset = { name: r.asset.name, size: r.asset.size };
+  return r;
+});
+// Télécharge l'installeur adapté à cet ordinateur, l'ouvre, puis ferme l'application.
+ipcMain.handle('update-download', async (e) => {
+  if (!lastAsset || !ASSET_URL.test(lastAsset.url)) return { ok: false, reason: 'no-asset' };
+  if (downloading) return { ok: false, reason: 'busy' };
+  downloading = true;
+  try {
+    const dir = path.join(app.getPath('temp'), 'MesIdees-update');
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // Un ancien téléchargement encore ouvert ne gêne pas.
+    }
+    const dest = path.join(dir, path.basename(lastAsset.name));
+    let lastSent = 0;
+    const r = await downloadFile({
+      url: lastAsset.url,
+      dest,
+      expectedSize: lastAsset.size,
+      sha256: lastAsset.sha256,
+      // Le réseau de Chromium suit les réglages de connexion de l'ordinateur et supporte les gros fichiers.
+      fetchFn: (url, options) => net.fetch(url, options),
+      onProgress: (p) => {
+        const now = Date.now();
+        if (now - lastSent < 100 && p.received !== p.total) return;
+        lastSent = now;
+        if (!e.sender.isDestroyed()) e.sender.send('update-progress', p);
+      }
+    });
+    if (!r.ok) return r;
+    if (await shell.openPath(dest)) return { ok: false, reason: 'launch' };
+    // L'installeur doit pouvoir remplacer les fichiers de l'application.
+    setTimeout(() => app.quit(), 2000);
+    return { ok: true };
+  } finally {
+    downloading = false;
+  }
+});
+ipcMain.handle('update-page', (_e, url) => {
+  if (typeof url !== 'string' || !url.startsWith(`https://github.com/${UPDATE_REPO}/`)) return false;
+  shell.openExternal(url);
   return true;
 });
 
