@@ -4,8 +4,10 @@ const path = require('path');
 
 let win = null;
 const autosaveFile = () => path.join(app.getPath('userData'), 'autosave.json');
-// Seuls les fichiers choisis par l'utilisateur dans une boîte de dialogue peuvent être réécrits.
+// Seuls les fichiers choisis par l'utilisateur dans une boîte de dialogue peuvent être lus ou réécrits.
+// La liste est gardée par le processus principal pour que les cartes récentes restent accessibles.
 const allowed = new Set();
+const allowedFile = () => path.join(app.getPath('userData'), 'fichiers.json');
 
 // Écriture en deux temps : un arrêt brutal ne laisse jamais un fichier à moitié écrit.
 function writeSafe(file, data) {
@@ -13,6 +15,15 @@ function writeSafe(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(tmp, data);
   fs.renameSync(tmp, file);
+}
+
+function allow(file) {
+  allowed.add(file);
+  try {
+    writeSafe(allowedFile(), JSON.stringify([...allowed].slice(-200)));
+  } catch (err) {
+    console.error(err);
+  }
 }
 
 function autosave(data) {
@@ -48,16 +59,29 @@ function createWindow() {
 
 ipcMain.handle('restore', () => {
   try {
-    const data = fs.readFileSync(autosaveFile(), 'utf8');
-    const saved = JSON.parse(data);
-    if (saved.filePath) allowed.add(saved.filePath);
-    return data;
+    return fs.readFileSync(autosaveFile(), 'utf8');
   } catch {
     return null;
   }
 });
+ipcMain.handle('keep-backup', () => {
+  try {
+    fs.copyFileSync(autosaveFile(), path.join(app.getPath('userData'), 'secours.json'));
+    return true;
+  } catch {
+    return false;
+  }
+});
 ipcMain.handle('autosave', (_e, data) => autosave(data));
 ipcMain.on('autosave-now', (e, data) => { e.returnValue = autosave(data); });
+
+const MAX_SIZE = 20 * 1024 * 1024;
+const readMap = (file) => {
+  if (fs.statSync(file).size > MAX_SIZE) throw new Error('fichier trop gros');
+  return fs.readFileSync(file, 'utf8');
+};
+
+ipcMain.handle('read', (_e, file) => (allowed.has(file) ? readMap(file) : null));
 
 ipcMain.handle('open', async () => {
   const r = await dialog.showOpenDialog(win, {
@@ -66,9 +90,9 @@ ipcMain.handle('open', async () => {
   });
   if (r.canceled || !r.filePaths[0]) return null;
   const file = r.filePaths[0];
-  if (fs.statSync(file).size > 20 * 1024 * 1024) throw new Error('fichier trop gros');
-  allowed.add(file);
-  return { path: file, content: fs.readFileSync(file, 'utf8') };
+  const content = readMap(file);
+  allow(file);
+  return { path: file, content };
 });
 
 ipcMain.handle('save', async (_e, { content, path: current, name }) => {
@@ -80,9 +104,9 @@ ipcMain.handle('save', async (_e, { content, path: current, name }) => {
     });
     if (r.canceled || !r.filePath) return null;
     file = r.filePath;
-    allowed.add(file);
   }
   writeSafe(file, String(content));
+  allow(file);
   return file;
 });
 
@@ -106,6 +130,11 @@ if (!app.requestSingleInstanceLock()) {
     win.focus();
   });
   app.whenReady().then(() => {
+    try {
+      JSON.parse(fs.readFileSync(allowedFile(), 'utf8')).forEach((f) => allowed.add(f));
+    } catch {
+      // Premier lancement : aucun fichier connu.
+    }
     Menu.setApplicationMenu(process.platform === 'darwin'
       ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
       : null);
