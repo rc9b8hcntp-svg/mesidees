@@ -41,7 +41,16 @@ input[type=checkbox]:checked::after{transform:translateX(16px)}
 #rail button{flex-direction:column;gap:3px;width:64px;padding:8px 0;border:0;border-radius:10px;background:none;color:var(--rail-ink);font-size:11px}
 #rail button:hover{background:rgba(255,255,255,.1);color:#fff}
 #rail button[aria-current="page"]{background:var(--mark);color:var(--on-mark);font-weight:600}
-#rail .grow{flex:1}
+#openMaps{flex:1;min-height:0;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden auto;scrollbar-width:none}
+#openMaps::-webkit-scrollbar{display:none}
+#openMaps:not(:empty){margin-top:2px;padding-top:8px;border-top:1px solid rgba(255,255,255,.16)}
+.openmap{position:relative;flex:none}
+#rail .openmap .show{padding:12px 3px 7px}
+.openmap .show span{display:-webkit-box;width:100%;overflow:hidden;overflow-wrap:anywhere;line-height:1.25;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+#rail .openmap .shut{position:absolute;top:1px;right:1px;width:20px;height:20px;min-height:0;padding:0;border-radius:6px}
+#rail .openmap .shut .icon{width:13px;height:13px}
+#rail .openmap .show[aria-current="page"]~.shut{color:var(--on-mark)}
+#rail .openmap .shut:hover{background:rgba(127,140,180,.35)}
 #rail :focus-visible{outline-color:var(--mark)}
 #main,#home{grid-column:2;grid-row:1;min-width:0;min-height:0}
 #main{display:flex;flex-direction:column}
@@ -181,7 +190,10 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
   #app,body.presenting #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   #rail{grid-column:1;grid-row:2;flex-direction:row;justify-content:space-around;padding:4px}
   #main,#home{grid-column:1;grid-row:1}
-  #logo,#rail .grow{display:none}
+  #logo{display:none}
+  #openMaps{flex:1 1 0;min-width:0;flex-direction:row;align-items:stretch;overflow:auto hidden}
+  #openMaps:not(:empty){margin:0;padding:0 4px;border:0}
+  .openmap .show{height:100%}
   #work{flex-direction:column}
   #side{width:auto;height:42%;border-left:0;border-top:1px solid var(--line)}
   #shapes{grid-template-columns:repeat(6,1fr)}
@@ -200,6 +212,7 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" hidden>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.500"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M6.600 7.400l2.800 2.400M17.400 7.400l-2.800 2.400M6.600 16.600l2.800-2.400M17.400 16.600l-2.800-2.400"/></symbol>
   <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18V6h6l2 2.5h9V11"/><path d="M3 18l3-7h15l-3 7z"/></symbol>
   <symbol id="i-prefs" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.500" cy="17" r="2.500"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.600 2.600 0 115 1c-.8 1.2-2.500 1.500-2.500 3.200"/><path d="M12 17.200v.1"/></symbol>
@@ -227,7 +240,7 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
   <svg id="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20L9 11M20 20l12-8M20 20L10 31M20 20l11 10" stroke="#c3ccea" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="11" r="4" fill="#ff8a3d"/><circle cx="32" cy="12" r="4" fill="#4fd18b"/><circle cx="10" cy="31" r="4" fill="#f272b6"/><circle cx="31" cy="30" r="4" fill="#ffd84d"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>
   <button id="bHome"><svg class="icon"><use href="#i-home"/></svg>Accueil</button>
   <button id="bOpen"><svg class="icon"><use href="#i-open"/></svg>Ouvrir</button>
-  <span class="grow"></span>
+  <div id="openMaps" role="group" aria-label="Cartes ouvertes"></div>
   <button id="bPrefs"><svg class="icon"><use href="#i-prefs"/></svg>Réglages</button>
   <button id="bHelp"><svg class="icon"><use href="#i-help"/></svg>Aide</button>
 </nav>
@@ -419,7 +432,7 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
   </div>
   <menu><button id="prefsClose" class="main">Fermer</button></menu>
 </dialog>
-<input type="file" id="file" accept=".idees,.json,application/json" hidden>
+<input type="file" id="file" accept=".idees,.json,application/json" multiple hidden>
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
@@ -498,6 +511,9 @@ let doc, selected, current = null, entries = [], prefs = { ...DEFAULT_PREFS };
 let undoStack = [], redoStack = [], query = '', tab = 'idea';
 let view = { x: 0, y: 0, k: 1 }, boxes = new Map();
 let editing = null, show = null;
+// Les cartes ouvertes en même temps, et pour chacune son historique et son cadrage.
+let opened = [];
+const sessions = new Map();
 
 /* ---------- Données ---------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -613,10 +629,11 @@ function flush() {
 }
 // Une carte jamais modifiée ni enregistrée n'encombre pas la liste des récentes.
 function prune() {
-  entries = entries.filter(e => e.id === current || e.dirty || e.path);
+  const inUse = e => e.id === current || opened.includes(e.id);
+  entries = entries.filter(e => inUse(e) || e.dirty || e.path);
   entries.sort((a, b) => b.updated - a.updated);
   let saved = 0;
-  entries = entries.filter(e => e.id === current || e.dirty || ++saved <= Number(prefs.recents));
+  entries = entries.filter(e => inUse(e) || e.dirty || ++saved <= Number(prefs.recents));
 }
 
 /* ---------- Mise en page ---------- */
@@ -864,7 +881,13 @@ function render() {
   $('docName').textContent = doc.root.text.split('\n')[0] || 'Sans titre';
   const total = countAll(doc.root);
   $('count').textContent = total + (total > 1 ? ' idées' : ' idée');
-  document.title = `${doc.root.text.split('\n')[0] || 'Sans titre'} — Mes Idées`;
+  syncTitle();
+  renderTabs();
+}
+const mapName = d => d.root.text.split('\n')[0] || 'Sans titre';
+// Le nom d'une carte n'apparaît sur la fenêtre que lorsque cette carte est affichée.
+function syncTitle() {
+  document.title = doc && $('home').hidden ? `${mapName(doc)} — Mes Idées` : 'Mes Idées';
 }
 
 function bounds(map, ids) {
@@ -1334,16 +1357,80 @@ const baseName = () => (doc.root.text.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().sl
 
 function openMapEntry(e) {
   commit();
-  current = e.id; doc = e.doc; selected = doc.root.id;
-  undoStack = []; redoStack = []; query = ''; $('search').value = '';
+  if (doc && opened.includes(current)) sessions.set(current, { doc, selected, undo: undoStack, redo: redoStack, view: { ...view } });
+  if (!opened.includes(e.id)) opened.push(e.id);
+  // L'historique et le cadrage ne sont repris que si le contenu de la carte n'a pas été remplacé.
+  const s = sessions.get(e.id), kept = s && s.doc === e.doc ? s : null;
+  current = e.id; doc = e.doc; selected = kept ? kept.selected : doc.root.id;
+  undoStack = kept ? kept.undo : []; redoStack = kept ? kept.redo : [];
+  query = ''; $('search').value = '';
   showHome(false);
-  prune(); render(); openingView(); autosave();
+  prune(); render();
+  if (kept) { view = { ...kept.view }; applyView(); } else openingView();
+  $('openMaps').querySelector('[aria-current]')?.parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  autosave();
+}
+function closeMap(id) {
+  commit();
+  const i = opened.indexOf(id);
+  if (i < 0) return;
+  const wasHome = !$('home').hidden;
+  opened.splice(i, 1);
+  sessions.delete(id);
+  if (id === current) {
+    current = null; doc = null;
+    // La carte voisine prend sa place ; s'il n'en reste aucune, on revient à l'accueil.
+    const near = opened[Math.min(i, opened.length - 1)];
+    const next = entries.find(e => e.id === near);
+    if (next) openMapEntry(next);
+    if (!next || wasHome) goHome();
+  } else {
+    prune();
+    if (wasHome) renderHome();
+    renderTabs();
+  }
+  autosave();
+}
+function tabButton(id) {
+  const box = document.createElement('div');
+  box.className = 'openmap'; box.dataset.id = id;
+  const open = button(box, '', () => {
+    open.blur(); // sinon la touche Entrée réactiverait ce bouton au lieu d'ajouter une idée
+    const e = entries.find(x => x.id === id);
+    if (e && (id !== current || !$('home').hidden)) openMapEntry(e);
+  }, 'show');
+  el('use', { href: '#i-map' }, el('svg', { class: 'icon' }, open));
+  open.appendChild(document.createElement('span'));
+  const shut = button(box, '', () => { shut.blur(); closeMap(id); }, 'shut');
+  el('use', { href: '#i-close' }, el('svg', { class: 'icon' }, shut));
+  return box;
+}
+// Les boutons déjà là sont réutilisés : les recréer ferait perdre un clic donné pendant la saisie d'un texte.
+function renderTabs() {
+  opened = opened.filter(id => entries.some(e => e.id === id));
+  const host = $('openMaps');
+  for (const box of [...host.children]) if (!opened.includes(box.dataset.id)) box.remove();
+  opened.forEach((id, i) => {
+    let box = [...host.children].find(c => c.dataset.id === id);
+    if (!box) { box = tabButton(id); host.insertBefore(box, host.children[i] || null); }
+    const name = mapName(entries.find(e => e.id === id).doc);
+    const [open, shut] = box.children;
+    open.title = name;
+    open.querySelector('span').textContent = name;
+    shut.title = 'Fermer la carte';
+    shut.setAttribute('aria-label', `Fermer la carte « ${name} »`);
+    if (id === current && $('home').hidden) open.setAttribute('aria-current', 'page'); else open.removeAttribute('aria-current');
+  });
 }
 function showHome(on) {
   $('home').hidden = !on;
   $('main').inert = on;
   if (on) $('bHome').setAttribute('aria-current', 'page'); else $('bHome').removeAttribute('aria-current');
+  syncTitle();
+  renderTabs();
 }
+// Vrai si le contenu relu est le même que celui déjà ouvert : on garde alors son historique.
+const sameMap = (a, b) => !!a && JSON.stringify(clean(a)) === JSON.stringify(b);
 function createMap(key) {
   const title = $('idea').value.trim();
   $('idea').value = '';
@@ -1357,21 +1444,26 @@ async function loadFile(newDoc, path) {
   let e = entries.find(x => x.path === path);
   if (e && e.dirty && !await confirmBox('Recharger le fichier ?', 'Cette carte a des changements non enregistrés. Ils seront remplacés par le contenu du fichier.')) return openMapEntry(e);
   if (!e) { e = { id: uid(), path }; entries.unshift(e); }
-  Object.assign(e, { doc: newDoc, dirty: false, updated: Date.now() });
+  Object.assign(e, { doc: sameMap(e.doc, newDoc) ? e.doc : newDoc, dirty: false, updated: Date.now() });
   openMapEntry(e);
 }
 async function openEntry(e) {
   // Sur ordinateur, une carte sans changement est relue depuis son fichier.
   if (desktop && e.path && !e.dirty) {
-    try { const content = await desktop.read(e.path); if (content) e.doc = clean(JSON.parse(content)); } catch {}
+    try {
+      const content = await desktop.read(e.path);
+      const read = content && clean(JSON.parse(content));
+      if (read && !sameMap(e.doc, read)) e.doc = read;
+    } catch {}
   }
   openMapEntry(e);
 }
 async function forget(e) {
   if (e.dirty && !await confirmBox('Retirer cette carte ?', 'Elle a des changements non enregistrés dans un fichier : ils seront perdus.')) return;
   entries = entries.filter(x => x !== e);
+  sessions.delete(e.id);
   if (current === e.id) { current = null; doc = null; }
-  renderHome(); autosave();
+  renderHome(); renderTabs(); autosave();
 }
 function thumbnail(d, host) {
   const svg = el('svg', { 'aria-hidden': 'true' }, null);
@@ -1414,27 +1506,33 @@ function goHome() { commit(); renderHome(); showHome(true); }
 async function openMap() {
   commit();
   if (!desktop) { $('file').click(); return; }
-  try { const r = await desktop.open(); if (r) await loadFile(clean(JSON.parse(r.content)), r.path); }
+  try { await loadFiles(await desktop.open()); }
   catch (err) { notice('Ouverture impossible : ' + err.message); }
 }
+// Les fichiers sont ouverts un par un : un fichier illisible n'empêche pas d'ouvrir les autres.
+async function loadFiles(files) {
+  for (const f of files) {
+    try {
+      if (f.error) throw new Error(f.error);
+      await loadFile(clean(JSON.parse(f.content)), f.path);
+    } catch (err) { await notice(`Ouverture impossible (${f.path.split(/[\\/]/).pop()}) : ${err.message}`); }
+  }
+}
 $('file').addEventListener('change', async () => {
-  const f = $('file').files[0];
+  const chosen = [...$('file').files];
   $('file').value = '';
-  if (!f) return;
-  try { await loadFile(clean(JSON.parse(await f.text())), f.name); }
-  catch (err) { notice('Ouverture impossible : ' + err.message); }
+  await loadFiles(await Promise.all(chosen.map(async f => {
+    try { return { path: f.name, content: await f.text() }; }
+    catch (err) { return { path: f.name, error: err.message }; }
+  })));
 });
 
 async function openPending() {
   const files = await desktop.takePending();
-  for (const f of files) {
-    stopShow(); commit();
-    for (const d of $$('dialog[open]')) if (d.id !== 'ask') d.close();
-    try {
-      if (f.error) throw new Error(f.error);
-      await loadFile(clean(JSON.parse(f.content)), f.path);
-    } catch (err) { await notice('Ouverture impossible : ' + err.message); }
-  }
+  if (!files.length) return;
+  stopShow(); commit();
+  for (const d of $$('dialog[open]')) if (d.id !== 'ask') d.close();
+  await loadFiles(files);
 }
 
 function download(name, blob) {
@@ -1456,7 +1554,7 @@ async function saveMap(saveAs) {
     } else download(path, new Blob([content], { type: 'application/json' }));
     entries = entries.filter(x => x === e || x.path !== path || x.dirty);
     Object.assign(e, { path, dirty: false, updated: Date.now() });
-    autosave(); flash('Carte enregistrée.');
+    renderTabs(); autosave(); flash('Carte enregistrée.');
   } catch (err) { flash('Enregistrement impossible : ' + err.message); }
 }
 async function exportFile(ext, blob) {
@@ -1688,7 +1786,7 @@ function buildPrefs() {
     commit();
     if (!await confirmBox('Retirer ces cartes ?', "Les cartes déjà enregistrées disparaissent de l'accueil. Leurs fichiers ne sont pas supprimés.")) return;
     const before = entries.length;
-    entries = entries.filter(e => e.id === current || e.dirty || !e.path);
+    entries = entries.filter(e => e.id === current || opened.includes(e.id) || e.dirty || !e.path);
     const gone = before - entries.length;
     $('dataMsg').textContent = gone ? `Cartes retirées : ${gone}.` : 'Aucune carte à retirer.';
     if (!$('home').hidden) renderHome();
@@ -1957,9 +2055,9 @@ addEventListener('beforeunload', () => {
   }
   document.documentElement.classList.toggle('is-desktop', !!desktop);
   buildPanel(); buildPrefs();
-  const last = entries.find(e => e.id === current);
-  if (last) { doc = last.doc; selected = doc.root.id; } else current = null;
-  showHome(!doc || prefs.startup !== 'last');
+  const last = prefs.startup === 'last' ? entries.find(e => e.id === current) : null;
+  if (last) { doc = last.doc; selected = doc.root.id; opened = [last.id]; } else current = null;
+  showHome(!doc);
   applyPrefs();
   if (doc) openingView();
   if (skipped) {

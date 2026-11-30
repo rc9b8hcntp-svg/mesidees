@@ -117,7 +117,7 @@ const readMap = (file) => {
 
 ipcMain.handle('read', (_e, file) => (allowed.has(file) ? readMap(file) : null));
 
-ipcMain.handle('take-pending', () => pending.splice(0).map((file) => {
+const openFile = (file) => {
   try {
     const content = readMap(file);
     allow(file);
@@ -125,18 +125,16 @@ ipcMain.handle('take-pending', () => pending.splice(0).map((file) => {
   } catch (err) {
     return { path: file, error: err.message };
   }
-}));
+};
+
+ipcMain.handle('take-pending', () => pending.splice(0).map(openFile));
 
 ipcMain.handle('open', async () => {
   const r = await dialog.showOpenDialog(win, {
-    properties: ['openFile'],
+    properties: ['openFile', 'multiSelections'],
     filters: [{ name: 'Carte Mes Idées', extensions: ['idees', 'json'] }]
   });
-  if (r.canceled || !r.filePaths[0]) return null;
-  const file = r.filePaths[0];
-  const content = readMap(file);
-  allow(file);
-  return { path: file, content };
+  return r.canceled ? [] : r.filePaths.map(openFile);
 });
 
 ipcMain.handle('save', async (_e, { content, path: current, name }) => {
