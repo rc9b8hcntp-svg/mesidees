@@ -6,198 +6,317 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:">
 <title>Mes Idées</title>
 <style>
-:root{--bg:#f6f5f1;--panel:#fff;--ink:#1f2330;--soft:#6b7080;--line:#dedbd2;--accent:#3b5bdb;--dot:#d9d6cc}
-:root[data-theme="dark"]{--bg:#15171e;--panel:#1e212b;--ink:#eceef5;--soft:#9aa0b2;--line:#323646;--accent:#7b93ff;--dot:#2a2e3b;color-scheme:dark}
+:root{
+  --bg:#f0f2f7;--grid:#e2e6f0;--panel:#fff;--sunk:#f4f6fb;--ink:#14213d;--soft:#566180;--line:#d9deea;
+  --accent:#2743d6;--on-accent:#fff;--mark:#ffd84d;--on-mark:#14213d;--rail:#14213d;--rail-ink:#c3ccea;
+  --float:0 10px 30px rgba(20,33,61,.16),0 0 0 1px rgba(20,33,61,.07);
+  --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Bahnschrift","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#121829;--grid:#1c2439;--panel:#1b2440;--sunk:#232e50;--ink:#eef1fb;--soft:#9ea9ca;--line:#313e66;
+  --accent:#8ea0ff;--on-accent:#0b1020;--rail:#0b1020;--rail-ink:#aab5da;
+  --float:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);color-scheme:dark;
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 var(--ui)}
 button,input,textarea,select{font:inherit;color:inherit}
-button,select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
-button:hover,select:hover{border-color:var(--accent)}
-button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
-button.main{background:var(--accent);border-color:var(--accent);color:#fff}
-button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-#app{display:flex;flex-direction:column;height:100%}
-header{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-.sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+button,select{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--accent)}
+button:disabled,select:disabled{opacity:.38;cursor:default}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button[aria-pressed="true"]{background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input[type=checkbox]{appearance:none;width:38px;height:22px;margin:0;flex:none;border-radius:11px;background:var(--line);position:relative;cursor:pointer}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]:checked::after{transform:translateX(16px)}
+
+/* Ossature : barre latérale, puis la carte ou l'accueil dans la même case */
+#app{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+#rail{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;background:var(--rail)}
+#logo{width:40px;height:40px;margin-bottom:14px}
+#rail button{flex-direction:column;gap:3px;width:64px;padding:8px 0;border:0;border-radius:10px;background:none;color:var(--rail-ink);font-size:11px}
+#rail button:hover{background:rgba(255,255,255,.1);color:#fff}
+#rail button[aria-current="page"]{background:var(--mark);color:var(--on-mark);font-weight:600}
+#rail .grow{flex:1}
+#rail :focus-visible{outline-color:var(--mark)}
+#main,#home{grid-column:2;grid-row:1;min-width:0;min-height:0}
+#main{display:flex;flex-direction:column}
 .grow{flex:1}
-input[type=search]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;width:120px}
-#export{width:116px}
-#stage{position:relative;flex:1;min-height:0}
+
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+#title{flex:1 1 180px;min-width:0}
+#docName{display:block;max-width:100%;min-height:0;padding:0;border:0;background:none;font:600 18px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{display:block;color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;background:var(--sunk);border-radius:8px;color:var(--soft)}
+.search:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.search input{width:130px;border:0;background:none;outline:0;color:var(--ink)}
+#export{width:112px}
+
+#work{flex:1;display:flex;min-height:0}
+#stage{position:relative;flex:1;min-width:0;min-height:0}
 #map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-#map.dots{background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:24px 24px}
+#map.dots{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
 #map.panning{cursor:grabbing}
 .node{cursor:pointer}
-#editor{position:absolute;display:none;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:10px;background:var(--panel);outline:none;transform-origin:0 0;z-index:5}
+#editor{position:absolute;left:0;top:0;display:none;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:10px;background:var(--panel);outline:none;transform-origin:0 0;z-index:5}
+#dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:stretch;gap:2px;padding:6px;border-radius:16px;background:var(--panel);box-shadow:var(--float)}
+#dock button{flex-direction:column;gap:2px;min-width:58px;padding:5px 8px;border:0;border-radius:10px;font-size:11px;white-space:nowrap}
+#dock button:hover:not(:disabled){background:var(--sunk)}
+#dock i{width:1px;margin:6px 4px;background:var(--line)}
+#zoombox{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--panel);box-shadow:var(--float);font-size:12px}
+#zoombox button{min-height:28px;padding:2px 6px;border:0}
+#zoombox .icon{width:17px;height:17px}
+#zoom{min-width:44px;text-align:center}
+#count{padding:0 8px;color:var(--soft);border-left:1px solid var(--line);margin-left:4px}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:8;max-width:90%;padding:9px 16px;border-radius:10px;background:var(--ink);color:var(--panel);box-shadow:var(--float);pointer-events:none}
 
-#side{position:absolute;right:12px;top:12px;width:264px;max-height:calc(100% - 24px);display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0002}
-#tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;padding:4px}
-.page{overflow:auto;padding:4px 12px 12px}
-h2{font-size:12px;margin:12px 0 6px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
-.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
-.row select{max-width:150px;padding:3px 6px}
+#side{width:288px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line)}
+#tabs{display:flex;gap:2px;margin:12px 14px 4px;padding:3px;border-radius:10px;background:var(--sunk)}
+#tabs button{flex:1;min-height:30px;border:0;background:none}
+#tabs button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,33,61,.18)}
+.page{flex:1;overflow:auto;padding:0 14px 16px}
+.page h2{font:600 14px var(--display);margin:18px 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;margin:6px 0}
+.row select{max-width:160px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{min-width:34px;padding:3px 8px}
-.swatch{width:26px;height:26px;min-width:0!important;padding:0!important;border-radius:50%;border:2px solid transparent}
-.swatch[aria-pressed="true"]{border-color:var(--ink);box-shadow:none}
-.auto{background:linear-gradient(135deg,#fff 45%,#999 46%,#999 54%,#fff 55%)!important}
+.chips button{min-width:38px}
+#shapes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#shapes button{min-width:0;padding:0;height:34px}
+#shapes svg{width:28px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+#shapes text{fill:currentColor;stroke:none;font:600 12px var(--ui)}
+.swatch{width:28px;height:28px;min-width:0!important;min-height:0;padding:0;border-radius:50%;border:0}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+.auto,.auto[aria-pressed="true"]{background:linear-gradient(135deg,#fff 45%,#8a93ab 46%,#8a93ab 54%,#fff 55%);border:1px solid var(--line)}
 .color{display:flex;gap:6px;align-items:center}
-.color input{width:38px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
-.color.unset input{opacity:.45}
-.color button{padding:2px 8px;font-size:12px}
+.color input{width:44px;height:30px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.color.unset input{opacity:.5}
+.color button{min-height:30px;padding:2px 10px;font-size:12px}
+.color button[aria-pressed="true"]{background:var(--sunk);border-color:transparent;color:var(--soft)}
 .wide{width:100%;margin-top:8px}
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.themes button{display:flex;flex-direction:column;gap:4px;padding:6px;font-size:12px}
-.themes span{display:flex;height:8px;border-radius:4px;overflow:hidden}
-.themes i{flex:1}
-#note{width:100%;height:150px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px}
+.themes button{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;font-size:12px}
+.themes span{display:flex}
+.themes i{width:14px;height:14px;margin-right:-3px;border-radius:50%;border:1.5px solid var(--panel)}
+#note{width:100%;height:220px;resize:vertical;margin-top:14px;padding:10px;background:var(--sunk);border:1px solid var(--line);border-radius:10px}
 
-footer{display:flex;gap:16px;padding:4px 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden}
-footer button{padding:0 8px}
-
-#home{position:fixed;inset:0;z-index:20;overflow:auto;background:var(--bg);padding:24px max(16px,calc(50% - 480px)) 48px}
-#home .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#home h1{margin:0;font-size:26px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
-.card{position:relative;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.card:hover{border-color:var(--accent)}
-.card>button.open{display:block;border:0;border-radius:0;padding:0;text-align:left;background:none}
-.card svg{display:block;width:100%;height:120px;background:var(--bg);pointer-events:none}
-.card .label{display:block;padding:8px 40px 8px 12px;border-top:1px solid var(--line)}
-.card b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Accueil */
+#home{z-index:6;overflow:auto;background:var(--bg);padding:0 max(20px,calc(50% - 470px)) 48px}
+.hero{padding:44px 0 8px}
+.hero h1{margin:0 0 18px;font:600 clamp(28px,4vw,42px)/1.1 var(--display);letter-spacing:-.01em}
+.seed{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#idea{flex:1 1 280px;width:100%;min-width:0;max-width:520px;height:60px;padding:0 26px;border:0;border-radius:18px;background:#2743d6;color:#fff;font:600 20px var(--display);box-shadow:0 0 0 0 var(--mark);transition:box-shadow .15s}
+#idea::placeholder{color:#dbe1ff}
+#idea:focus{outline:0;box-shadow:0 0 0 6px var(--mark)}
+.hero p{margin:14px 0 0;color:var(--soft)}
+#home h2{margin:28px 0 12px;font:600 19px var(--display)}
+.homebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--panel);border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.card:hover,.card:focus-within{box-shadow:0 0 0 3px var(--mark)}
+.card>button.open{display:block;min-height:0;border:0;border-radius:0;padding:0;text-align:left;background:none}
+.card .open svg{display:block;width:100%;height:124px;padding:6px;background:var(--bg);pointer-events:none}
+.card .label{display:block;padding:10px 42px 10px 12px}
+.card b{display:block;font:600 15px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card small{display:block;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .del{position:absolute;right:6px;bottom:10px;padding:2px 8px}
-#empty{color:var(--soft)}
+.card .del{position:absolute;right:8px;bottom:16px;min-height:30px;padding:3px 6px;border:0;background:none;color:var(--soft)}
+#recents .open svg{height:140px}
+#empty{margin:0;padding:28px;border:2px dashed var(--line);border-radius:14px;color:var(--soft)}
 
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:480px;width:calc(100% - 32px);max-height:calc(100% - 32px)}
-dialog::backdrop{background:#0007}
-dialog h1{font-size:17px;margin:0 0 12px}
+dialog{background:var(--panel);color:var(--ink);border:0;border-radius:18px;padding:22px;max-width:460px;width:calc(100% - 32px);max-height:calc(100% - 32px);box-shadow:var(--float)}
+dialog::backdrop{background:rgba(11,16,32,.55)}
+dialog h1{margin:0 0 14px;font:600 20px var(--display)}
 dialog table{width:100%;border-collapse:collapse}
-dialog td{padding:4px 0;border-bottom:1px solid var(--line)}
-dialog td:first-child{font-weight:600;width:46%}
-dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:16px 0 0;padding:0}
-.keyrow{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+dialog td{padding:6px 0;border-bottom:1px solid var(--line)}
+dialog td:first-child{width:44%;font-weight:600}
+dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 0;padding:0}
+#prefs{max-width:640px}
+.prefsbody{display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px}
+.prefsnav{display:flex;flex-direction:column;gap:4px}
+.prefsnav button{justify-content:flex-start;border:0}
+#prefs .row{padding:4px 0;border-bottom:1px solid var(--line);margin:0;min-height:46px}
+#keys{max-height:min(380px,48vh);overflow:auto;padding-right:6px}
+.keyrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}
 .keyrow span{flex:1}
-.keyrow button.key{min-width:120px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
-.keyrow button.waiting{background:var(--accent);color:#fff}
-#keyMsg{color:var(--soft);min-height:20px;margin:6px 0 0;font-size:12px}
+.keyrow button{min-height:30px;padding:2px 9px}
+.keyrow button.key{min-width:120px;font-weight:600;font-size:12px;background:var(--sunk)}
+.keyrow button.waiting{background:var(--mark);color:var(--on-mark)}
+#keyMsg{color:var(--soft);min-height:20px;margin:8px 0;font-size:12px}
 
-#show{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;box-shadow:0 8px 24px #0003}
-body.presenting header,body.presenting footer,body.presenting #side{display:none!important}
+#show{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:var(--float)}
+#show button{border:0}
+body.presenting #app{grid-template-columns:0 minmax(0,1fr)}
+body.presenting #rail,body.presenting #top,body.presenting #side,body.presenting #dock,body.presenting #zoombox{display:none!important}
 body.presenting #map{background-image:none;cursor:pointer}
 body.presenting .node,body.presenting path{transition:opacity .35s}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:640px){#side{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:46%}#note{height:70px}footer .tip{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
+
+@media (max-width:1100px){#side{width:250px}#shapes{grid-template-columns:repeat(3,1fr)}.wideonly{display:none}}
+@media (max-width:720px){
+  #app,body.presenting #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #rail{grid-column:1;grid-row:2;flex-direction:row;justify-content:space-around;padding:4px}
+  #main,#home{grid-column:1;grid-row:1}
+  #logo,#rail .grow{display:none}
+  #work{flex-direction:column}
+  #side{width:auto;height:42%;border-left:0;border-top:1px solid var(--line)}
+  #shapes{grid-template-columns:repeat(6,1fr)}
+  #dock{bottom:8px;padding:4px}
+  #dock button{min-width:42px;padding:6px 4px}
+  #dock button span{display:none}
+  #dock i{margin:6px 1px}
+  #count{display:none}
+  .search{flex:1}.search input{width:100%}
+  .hero{padding-top:24px}
+  .prefsbody{grid-template-columns:1fr}.prefsnav{flex-direction:row}
+  #note{height:90px}
+}
 </style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18V6h6l2 2.5h9V11"/><path d="M3 18l3-7h15l-3 7z"/></symbol>
+  <symbol id="i-prefs" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.500" cy="17" r="2.500"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.600 2.600 0 115 1c-.8 1.2-2.500 1.500-2.500 3.200"/><path d="M12 17.200v.1"/></symbol>
+  <symbol id="i-child" viewBox="0 0 24 24"><rect x="2.500" y="4" width="9" height="6" rx="2"/><path d="M7 10v4a3 3 0 003 3h2"/><path d="M17 13.500v7M13.500 17h7"/></symbol>
+  <symbol id="i-sibling" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="6.500" rx="2"/><path d="M12 13.500v7.500M8.300 17.200h7.400"/></symbol>
+  <symbol id="i-fold" viewBox="0 0 24 24"><path d="M7 4l5 5 5-5"/><path d="M7 20l5-5 5 5"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/><path d="M10 10.500v6M14 10.500v6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 016 6v2"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 5l5 5-5 5"/><path d="M20 10H10a6 6 0 00-6 6v2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z"/></symbol>
+  <symbol id="i-style" viewBox="0 0 24 24"><rect x="3.500" y="4" width="17" height="16" rx="3"/><path d="M14.500 4v16"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.500"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+  <symbol id="i-al" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+  <symbol id="i-ac" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5.500 18h13"/></symbol>
+  <symbol id="i-ar" viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M7 18h13"/></symbol>
+</svg>
 <div id="app">
-<header>
-  <button id="bHome">Accueil</button>
-  <button id="bOpen">Ouvrir</button>
-  <button id="bSave" class="main">Enregistrer</button>
-  <span class="sep"></span>
-  <button id="bChild">+ Sous-idée</button>
-  <button id="bSibling">+ Idée</button>
-  <button id="bFold">Replier</button>
-  <button id="bDelete">Supprimer</button>
-  <span class="sep"></span>
-  <button id="bUndo" aria-label="Annuler">↶</button>
-  <button id="bRedo" aria-label="Rétablir">↷</button>
+<nav id="rail" aria-label="Navigation">
+  <svg id="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20L9 11M20 20l12-8M20 20L10 31M20 20l11 10" stroke="#c3ccea" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="11" r="4" fill="#ff8a3d"/><circle cx="32" cy="12" r="4" fill="#4fd18b"/><circle cx="10" cy="31" r="4" fill="#f272b6"/><circle cx="31" cy="30" r="4" fill="#ffd84d"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>
+  <button id="bHome"><svg class="icon"><use href="#i-home"/></svg>Accueil</button>
+  <button id="bOpen"><svg class="icon"><use href="#i-open"/></svg>Ouvrir</button>
   <span class="grow"></span>
-  <input type="search" id="search" placeholder="Chercher">
-  <select id="export" aria-label="Exporter">
-    <option value="">Exporter…</option>
-    <option value="png">Image PNG</option>
-    <option value="svg">Image SVG</option>
-    <option value="md">Texte (Markdown)</option>
-    <option value="saveas">Enregistrer sous…</option>
-  </select>
-  <button id="bShow">▶ Exposé</button>
-  <button id="bPanel">Style</button>
-  <button id="bPrefs" aria-label="Préférences">⚙</button>
-  <button id="bHelp" aria-label="Aide">?</button>
-</header>
-<div id="stage">
-  <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte"><g id="view"></g></svg>
-  <textarea id="editor" aria-label="Texte de l'idée" maxlength="500"></textarea>
-  <aside id="side">
-    <div id="tabs" role="tablist">
-      <button data-tab="idea" role="tab">Idée</button>
-      <button data-tab="map" role="tab">Carte</button>
-      <button data-tab="note" role="tab">Note</button>
-    </div>
-    <div class="page" data-page="idea">
-      <h2>Forme</h2><div class="chips" id="shapes"></div>
-      <h2>Couleur de la branche</h2><div class="chips" id="colors"></div>
-      <h2>Couleurs de l'idée</h2>
-      <div class="row">Fond <span class="color" data-style="fill"></span></div>
-      <div class="row">Bordure <span class="color" data-style="border"></span></div>
-      <div class="row">Texte <span class="color" data-style="textColor"></span></div>
-      <div class="row">Épaisseur <select data-style="borderWidth"></select></div>
-      <h2>Texte</h2>
-      <div class="row">Taille <select data-style="size"></select></div>
-      <div class="chips">
-        <button id="sBold" aria-label="Gras"><b>G</b></button>
-        <button id="sItalic" aria-label="Italique"><i>I</i></button>
-        <button data-align="left">Gauche</button>
-        <button data-align="center">Centre</button>
-        <button data-align="right">Droite</button>
+  <button id="bPrefs"><svg class="icon"><use href="#i-prefs"/></svg>Réglages</button>
+  <button id="bHelp"><svg class="icon"><use href="#i-help"/></svg>Aide</button>
+</nav>
+<div id="main">
+  <header id="top">
+    <div id="title"><button id="docName" title="Renommer l'idée centrale"></button><span id="status"></span></div>
+    <label class="search"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Chercher" aria-label="Chercher dans la carte"></label>
+    <button id="bShow"><svg class="icon"><use href="#i-play"/></svg><span class="wideonly">Exposé</span></button>
+    <button id="bPanel" aria-label="Panneau de style"><svg class="icon"><use href="#i-style"/></svg><span class="wideonly">Style</span></button>
+    <select id="export" aria-label="Exporter">
+      <option value="">Exporter</option>
+      <option value="png">Image PNG</option>
+      <option value="svg">Image SVG</option>
+      <option value="md">Texte (Markdown)</option>
+      <option value="saveas">Enregistrer sous…</option>
+    </select>
+    <button id="bSave" class="main">Enregistrer</button>
+  </header>
+  <div id="work">
+    <div id="stage">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte"><g id="view"></g></svg>
+      <textarea id="editor" aria-label="Texte de l'idée" maxlength="500"></textarea>
+      <div id="zoombox">
+        <button id="bZoomOut" aria-label="Dézoomer"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <span id="zoom"></span>
+        <button id="bZoomIn" aria-label="Zoomer"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <button id="bFit" aria-label="Recentrer"><svg class="icon"><use href="#i-fit"/></svg></button>
+        <span id="count"></span>
       </div>
-      <button class="wide" id="sLevel">Appliquer à tout ce niveau</button>
-      <button class="wide" id="sReset">Réinitialiser le style</button>
+      <div id="toast" role="status" hidden></div>
+      <div id="dock" role="toolbar" aria-label="Idée sélectionnée">
+        <button id="bChild"><svg class="icon"><use href="#i-child"/></svg><span>Sous-idée</span></button>
+        <button id="bSibling"><svg class="icon"><use href="#i-sibling"/></svg><span>Idée</span></button>
+        <button id="bFold"><svg class="icon"><use href="#i-fold"/></svg><span>Replier</span></button>
+        <button id="bDelete"><svg class="icon"><use href="#i-delete"/></svg><span>Supprimer</span></button>
+        <i></i>
+        <button id="bUndo"><svg class="icon"><use href="#i-undo"/></svg><span>Annuler</span></button>
+        <button id="bRedo"><svg class="icon"><use href="#i-redo"/></svg><span>Rétablir</span></button>
+      </div>
     </div>
-    <div class="page" data-page="map" hidden>
-      <h2>Structure</h2><div class="row">Modèle <select data-map="template"></select></div>
-      <h2>Thème de couleurs</h2><div class="themes" id="themes"></div>
-      <h2>Branches</h2>
-      <div class="row">Tracé <select data-map="line"></select></div>
-      <div class="row">Épaisseur <select data-map="width"></select></div>
-      <div class="row"><label for="rainbow">Une couleur par branche</label><input type="checkbox" id="rainbow"></div>
-      <h2>Page</h2>
-      <div class="row">Fond <span class="color" id="bgColor"></span></div>
-      <div class="row">Police <select data-map="font"></select></div>
-      <div class="row">Espacement <select data-map="spacing"></select></div>
+    <aside id="side">
+      <div id="tabs" role="tablist">
+        <button data-tab="idea" role="tab">Idée</button>
+        <button data-tab="map" role="tab">Carte</button>
+        <button data-tab="note" role="tab">Note</button>
+      </div>
+      <div class="page" data-page="idea">
+        <h2>Forme</h2><div id="shapes"></div>
+        <h2>Couleur de la branche</h2><div class="chips" id="colors"></div>
+        <h2>Couleurs de l'idée</h2>
+        <div class="row">Fond <span class="color" data-style="fill"></span></div>
+        <div class="row">Bordure <span class="color" data-style="border"></span></div>
+        <div class="row">Texte <span class="color" data-style="textColor"></span></div>
+        <div class="row">Épaisseur <select data-style="borderWidth"></select></div>
+        <h2>Texte</h2>
+        <div class="row">Taille <select data-style="size"></select></div>
+        <div class="chips">
+          <button id="sBold" aria-label="Gras" title="Gras"><b>G</b></button>
+          <button id="sItalic" aria-label="Italique" title="Italique"><i>I</i></button>
+          <button data-align="left" aria-label="Aligner à gauche" title="Aligner à gauche"><svg class="icon"><use href="#i-al"/></svg></button>
+          <button data-align="center" aria-label="Centrer" title="Centrer"><svg class="icon"><use href="#i-ac"/></svg></button>
+          <button data-align="right" aria-label="Aligner à droite" title="Aligner à droite"><svg class="icon"><use href="#i-ar"/></svg></button>
+        </div>
+        <h2>Pour aller vite</h2>
+        <button class="wide" id="sLevel">Appliquer à tout ce niveau</button>
+        <button class="wide" id="sReset">Réinitialiser le style</button>
+      </div>
+      <div class="page" data-page="map" hidden>
+        <h2>Structure</h2><div class="row">Modèle <select data-map="template"></select></div>
+        <h2>Thème de couleurs</h2><div class="themes" id="themes"></div>
+        <h2>Branches</h2>
+        <div class="row">Tracé <select data-map="line"></select></div>
+        <div class="row">Épaisseur <select data-map="width"></select></div>
+        <div class="row"><label for="rainbow">Une couleur par branche</label><input type="checkbox" id="rainbow"></div>
+        <h2>Page</h2>
+        <div class="row">Fond <span class="color" id="bgColor"></span></div>
+        <div class="row">Police <select data-map="font"></select></div>
+        <div class="row">Espacement <select data-map="spacing"></select></div>
+      </div>
+      <div class="page" data-page="note" hidden>
+        <textarea id="note" aria-label="Note" placeholder="Détails sur cette idée…" maxlength="5000"></textarea>
+      </div>
+    </aside>
+  </div>
+</div>
+<section id="home" hidden aria-label="Accueil">
+  <div class="hero">
+    <h1>Quelle est ton idée ?</h1>
+    <div class="seed">
+      <input id="idea" maxlength="200" placeholder="Écris-la ici" aria-label="Idée centrale de la nouvelle carte" autocomplete="off">
+      <div class="homebar">
+        <button id="hOpen">Ouvrir un fichier</button>
+        <button id="hBack">Revenir à la carte</button>
+      </div>
     </div>
-    <div class="page" data-page="note" hidden>
-      <textarea id="note" aria-label="Note" placeholder="Détails sur cette idée…" maxlength="5000"></textarea>
-    </div>
-  </aside>
-</div>
-<footer>
-  <span id="status"></span>
-  <span id="count"></span>
-  <span class="grow"></span>
-  <span class="tip">Glisse une idée sur une autre pour la déplacer · molette : zoom</span>
-  <button id="bZoomOut" aria-label="Dézoomer">−</button>
-  <span id="zoom"></span>
-  <button id="bZoomIn" aria-label="Zoomer">+</button>
-  <button id="bFit">Recentrer</button>
-</footer>
-</div>
-
-<div id="show" hidden>
-  <button id="pPrev" aria-label="Précédent">◀</button>
-  <span id="pPos"></span>
-  <button id="pNext" aria-label="Suivant">▶</button>
-  <button id="pQuit">Quitter</button>
-</div>
-
-<section id="home" hidden>
-  <div class="bar">
-    <h1>Mes Idées</h1>
-    <span class="grow"></span>
-    <button id="hBack">Revenir à la carte</button>
-    <button id="hOpen" class="main">Ouvrir un fichier</button>
-    <button id="hPrefs">Préférences</button>
+    <p>Appuie sur Entrée, ou choisis la forme de ta carte.</p>
   </div>
   <h2>Nouvelle carte</h2>
   <div class="cards" id="templates"></div>
-  <h2>Cartes récentes</h2>
-  <p id="empty">Aucune carte pour le moment : choisis un modèle ci-dessus.</p>
+  <h2>Tes cartes</h2>
+  <p id="empty">Tes cartes apparaîtront ici dès que tu en auras modifié une.</p>
   <div class="cards" id="recents"></div>
 </section>
+</div>
+
+<div id="show" hidden>
+  <button id="pPrev" aria-label="Précédent"><svg class="icon"><use href="#i-left"/></svg></button>
+  <span id="pPos"></span>
+  <button id="pNext" aria-label="Suivant"><svg class="icon"><use href="#i-right"/></svg></button>
+  <button id="pQuit">Quitter</button>
+</div>
 
 <dialog id="ask"><h1 id="askTitle"></h1><p id="askText"></p><menu><button id="askNo">Annuler</button><button id="askYes" class="main">Continuer</button></menu></dialog>
 <dialog id="help">
@@ -206,21 +325,25 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
   <menu><button id="helpClose" class="main">Fermer</button></menu>
 </dialog>
 <dialog id="prefs">
-  <h1>Préférences</h1>
-  <div class="chips"><button data-ptab="general">Général</button><button data-ptab="keys">Raccourcis</button></div>
-  <div data-ppage="general">
-    <div class="row">Apparence <select data-pref="appearance"></select></div>
-    <div class="row">Au démarrage <select data-pref="startup"></select></div>
-    <div class="row">Zoom à l'ouverture <select data-pref="zoom"></select></div>
-    <div class="row">Thème des nouvelles cartes <select data-pref="palette"></select></div>
-    <div class="row"><label for="pSpell">Vérifier l'orthographe</label><input type="checkbox" id="pSpell" data-pref="spellcheck"></div>
-    <div class="row"><label for="pConfirm">Confirmer avant de supprimer une branche</label><input type="checkbox" id="pConfirm" data-pref="confirmDelete"></div>
-    <div class="row"><label for="pDots">Afficher les points du fond</label><input type="checkbox" id="pDots" data-pref="dots"></div>
-  </div>
-  <div data-ppage="keys" hidden>
-    <div id="keys"></div>
-    <p id="keyMsg" aria-live="polite"></p>
-    <button id="keysReset">Raccourcis par défaut</button>
+  <h1>Réglages</h1>
+  <div class="prefsbody">
+    <div class="prefsnav"><button data-ptab="general">Général</button><button data-ptab="keys">Raccourcis</button></div>
+    <div>
+      <div data-ppage="general">
+        <div class="row">Apparence <select data-pref="appearance"></select></div>
+        <div class="row">Au démarrage <select data-pref="startup"></select></div>
+        <div class="row">Zoom à l'ouverture <select data-pref="zoom"></select></div>
+        <div class="row">Thème des nouvelles cartes <select data-pref="palette"></select></div>
+        <div class="row"><label for="pSpell">Vérifier l'orthographe</label><input type="checkbox" id="pSpell" data-pref="spellcheck"></div>
+        <div class="row"><label for="pConfirm">Confirmer avant de supprimer une branche</label><input type="checkbox" id="pConfirm" data-pref="confirmDelete"></div>
+        <div class="row"><label for="pDots">Afficher le quadrillage</label><input type="checkbox" id="pDots" data-pref="dots"></div>
+      </div>
+      <div data-ppage="keys" hidden>
+        <div id="keys"></div>
+        <p id="keyMsg" aria-live="polite"></p>
+        <button id="keysReset">Raccourcis par défaut</button>
+      </div>
+    </div>
   </div>
   <menu><button id="prefsClose" class="main">Fermer</button></menu>
 </dialog>
@@ -236,7 +359,7 @@ const MAXW = 240, MAX_NODES = 5000, MAX_RECENTS = 20;
 
 /* ---------- Réglages disponibles ---------- */
 const PALETTES = {
-  arc: { name: 'Arc-en-ciel', root: '#3b5bdb', colors: ['#e8590c','#2b8a3e','#1971c2','#9c36b5','#c2255c','#0c8599','#e67700','#5f3dc4'] },
+  arc: { name: 'Arc-en-ciel', root: '#2743d6', colors: ['#e8590c','#2b8a3e','#1971c2','#9c36b5','#c2255c','#0c8599','#e67700','#5f3dc4'] },
   ocean: { name: 'Océan', root: '#1864ab', colors: ['#1c7ed6','#1098ad','#4263eb','#0ca678','#15aabf','#364fc7'] },
   foret: { name: 'Forêt', root: '#2b6e3f', colors: ['#37b24d','#74b816','#0ca678','#8d6e3f','#5c940d','#087f5b'] },
   soleil: { name: 'Coucher de soleil', root: '#c92a2a', colors: ['#f76707','#f59f00','#e64980','#ae3ec9','#e03131','#d9480f'] },
@@ -277,7 +400,7 @@ const COMMANDS = {
   remove: ['Supprimer', 'Delete'], fold: ['Replier / déplier', 'Space'], undo: ['Annuler', 'Ctrl+Z'], redo: ['Rétablir', 'Ctrl+Y'],
   save: ['Enregistrer', 'Ctrl+S'], saveAs: ['Enregistrer sous', 'Ctrl+Shift+S'], open: ['Ouvrir', 'Ctrl+O'], home: ['Nouvelle carte / accueil', 'Ctrl+N'],
   search: ['Chercher', 'Ctrl+F'], fit: ['Recentrer', 'Ctrl+0'], panel: ['Afficher le panneau de style', 'Ctrl+I'],
-  present: ['Mode exposé', 'F5'], prefs: ['Préférences', 'Ctrl+,'], help: ['Aide', 'F1']
+  present: ['Mode exposé', 'F5'], prefs: ['Réglages', 'Ctrl+,'], help: ['Aide', 'F1']
 };
 const ANYWHERE = ['save', 'saveAs', 'open', 'home', 'search', 'prefs'];
 
@@ -515,7 +638,7 @@ function el(tag, attrs, parent) {
 const theme = () => {
   const s = getComputedStyle(document.documentElement);
   const v = n => s.getPropertyValue(n).trim();
-  return { bg: v('--bg'), panel: v('--panel'), ink: v('--ink'), soft: v('--soft'), accent: v('--accent') };
+  return { bg: v('--bg'), panel: v('--panel'), ink: v('--ink'), soft: v('--soft'), accent: v('--accent'), mark: v('--mark') };
 };
 const contrast = hex => {
   const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
@@ -585,7 +708,11 @@ function paint(g, d, map, opts = {}) {
     const hit = opts.query && (n.text + ' ' + n.note).toLowerCase().includes(opts.query);
     const ng = el('g', { class: 'node', 'data-id': n.id }, g);
     if ((opts.query && !hit) || dim(n.id)) ng.setAttribute('opacity', dim(n.id) ? '0.15' : '0.3');
-    if (opts.sel === n.id) el('rect', { x: b.x - 5, y: b.y - 5, width: b.w + 10, height: b.h + 10, rx: 15, fill: 'none', stroke: t.accent, 'stroke-width': 2.5 }, ng);
+    if (opts.sel === n.id) {
+      const halo = look.fill && st.shape !== 'underline' && st.shape !== 'none'
+        ? { fill: t.mark, stroke: '#c79500', 'stroke-width': 1.5 } : { fill: 'none', stroke: t.accent, 'stroke-width': 2.5 };
+      shape(b, { class: 'halo', ...halo }, ng, 6);
+    }
     el('rect', { class: 'hit', x: b.x, y: b.y, width: b.w, height: b.h, fill: 'transparent' }, ng);
     if (st.shape === 'underline') {
       if (look.fill) el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: look.fill }, ng);
@@ -637,13 +764,14 @@ function render() {
   $('bSibling').disabled = isRoot;
   $('bDelete').disabled = isRoot;
   $('bFold').disabled = isRoot || !node.children.length;
-  $('bFold').textContent = node.collapsed ? 'Déplier' : 'Replier';
+  $('bFold').querySelector('span').textContent = node.collapsed ? 'Déplier' : 'Replier';
   $('bUndo').disabled = !undoStack.length;
   $('bRedo').disabled = !redoStack.length;
   syncPanel();
   const e = entry();
-  const name = e && e.path ? e.path.split(/[\\/]/).pop() : 'Carte non enregistrée';
-  $('status').textContent = name + (e && e.path && e.dirty ? ' · modifiée' : '');
+  const name = e && e.path ? e.path.split(/[\\/]/).pop() : '';
+  $('status').textContent = !name ? 'Pas encore enregistrée dans un fichier' : e.dirty ? `${name} : changements à enregistrer` : `${name} : enregistrée`;
+  $('docName').textContent = doc.root.text.split('\n')[0] || 'Sans titre';
   const total = countAll(doc.root);
   $('count').textContent = total + (total > 1 ? ' idées' : ' idée');
   document.title = `${doc.root.text.split('\n')[0] || 'Sans titre'} — Mes Idées`;
@@ -658,30 +786,28 @@ function bounds(map, ids) {
   }
   return { x: a, y: b, w: c - a, h: d - b };
 }
-const panelRoom = () => $('map').getBoundingClientRect().width > 640 && !$('side').hidden && !show ? 284 : 0;
 function viewFor(bb, maxK) {
-  const r = $('map').getBoundingClientRect(), room = panelRoom();
-  const k = Math.max(0.1, Math.min(maxK, (r.width - room - 40) / bb.w, (r.height - (show ? 120 : 40)) / bb.h));
-  return { k, x: (r.width - room) / 2 - (bb.x + bb.w / 2) * k, y: (r.height - (show ? 50 : 0)) / 2 - (bb.y + bb.h / 2) * k };
+  const r = $('map').getBoundingClientRect(), foot = show ? 70 : 84;
+  const k = Math.max(0.1, Math.min(maxK, (r.width - 48) / bb.w, (r.height - foot - 40) / bb.h));
+  return { k, x: r.width / 2 - (bb.x + bb.w / 2) * k, y: (r.height - foot) / 2 + (show ? 0 : 16) - (bb.y + bb.h / 2) * k };
 }
 function fit() { view = viewFor(bounds(boxes), 1.2); applyView(); placeEditor(); }
 function openingView() {
   if (prefs.zoom === 'fit') return fit();
   const r = $('map').getBoundingClientRect(), root = boxes.get(doc.root.id), k = Number(prefs.zoom);
-  view = { k, x: (r.width - panelRoom()) / 2, y: doc.template === 'org' ? 40 - root.y * k : r.height / 2 };
+  view = { k, x: r.width / 2, y: doc.template === 'org' ? 60 - root.y * k : r.height / 2 };
   if (doc.template === 'logic' || doc.template === 'brace') view.x = 40 - root.x * k;
   applyView();
 }
 function reveal(id) {
   const b = boxes.get(id), r = $('map').getBoundingClientRect();
   if (!b) return;
-  const room = panelRoom();
   const left = b.x * view.k + view.x, top = b.y * view.k + view.y;
   const right = left + b.w * view.k, bottom = top + b.h * view.k;
-  if (right > r.width - room - 16) view.x -= right - (r.width - room - 16);
+  if (right > r.width - 16) view.x -= right - (r.width - 16);
   if (left < 16) view.x += 16 - left;
-  if (bottom > r.height - 16) view.y -= bottom - (r.height - 16);
-  if (top < 16) view.y += 16 - top;
+  if (bottom > r.height - 90) view.y -= bottom - (r.height - 90);
+  if (top < 56) view.y += 56 - top;
   applyView();
 }
 
@@ -871,7 +997,18 @@ function showColor(host, value, fallback) {
   host.querySelector('button').setAttribute('aria-pressed', String(!value));
 }
 function buildPanel() {
-  for (const [k, label] of Object.entries(SHAPES)) button($('shapes'), label, () => setStyle('shape', k === 'rounded' ? null : k)).dataset.shape = k;
+  const drawings = {
+    rounded: ['rect', { x: 2, y: 2, width: 24, height: 14, rx: 4 }], rect: ['rect', { x: 2, y: 2, width: 24, height: 14 }],
+    pill: ['rect', { x: 2, y: 2, width: 24, height: 14, rx: 7 }], ellipse: ['ellipse', { cx: 14, cy: 9, rx: 12, ry: 7.5 }],
+    underline: ['path', { d: 'M3 15h22' }], none: ['text', { x: 14, y: 13, 'text-anchor': 'middle' }]
+  };
+  for (const [k, label] of Object.entries(SHAPES)) {
+    const b = button($('shapes'), '', () => setStyle('shape', k === 'rounded' ? null : k));
+    b.dataset.shape = k; b.title = label; b.setAttribute('aria-label', label);
+    const [tag, attrs] = drawings[k];
+    const drawing = el(tag, attrs, el('svg', { viewBox: '0 0 28 18', 'aria-hidden': 'true' }, b));
+    if (k === 'none') drawing.textContent = 'Aa';
+  }
   for (const host of $$('span[data-style]')) colorField(host, host.parentNode.firstChild.textContent.trim(), v => setStyle(host.dataset.style, v));
   const numbers = { borderWidth: [BORDERS, v => v ? v + ' px' : 'Sans'], size: [SIZES, v => v + ' px'] };
   for (const sel of $$('select[data-style]')) {
@@ -937,8 +1074,10 @@ function syncPanel() {
 }
 function togglePanel() {
   commit();
+  const width = () => $('map').getBoundingClientRect().width, before = width();
   prefs.panel = !prefs.panel;
   applyPrefs(); autosave();
+  view.x += (width() - before) / 2; applyView(); // la carte reste au milieu
 }
 let noteBefore = null;
 $('note').addEventListener('focus', () => { commit(); noteBefore = snapshot(); });
@@ -961,7 +1100,7 @@ function zoomAt(cx, cy, factor) {
   view.y = cy - (cy - view.y) * k / view.k;
   view.k = k; applyView(); placeEditor();
 }
-const zoomCenter = factor => { const r = map.getBoundingClientRect(); zoomAt((r.width - panelRoom()) / 2, r.height / 2, factor); };
+const zoomCenter = factor => { const r = map.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, factor); };
 map.addEventListener('wheel', e => {
   e.preventDefault();
   if (show) return;
@@ -1065,9 +1204,10 @@ map.addEventListener('pointercancel', release);
 /* ---------- Fichiers et cartes récentes ---------- */
 let flashTimer;
 function flash(msg) {
-  $('status').textContent = msg;
+  $('toast').textContent = msg;
+  $('toast').hidden = false;
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(render, 3500);
+  flashTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
 }
 function confirmBox(title, text) {
   return new Promise(resolve => {
@@ -1099,11 +1239,20 @@ function openMapEntry(e) {
   commit();
   current = e.id; doc = e.doc; selected = doc.root.id;
   undoStack = []; redoStack = []; query = ''; $('search').value = '';
-  $('home').hidden = true;
+  showHome(false);
   prune(); render(); openingView(); autosave();
 }
+function showHome(on) {
+  $('home').hidden = !on;
+  $('main').inert = on;
+  if (on) $('bHome').setAttribute('aria-current', 'page'); else $('bHome').removeAttribute('aria-current');
+}
 function createMap(key) {
-  const e = { id: uid(), path: null, dirty: false, updated: Date.now(), doc: fromTemplate(key) };
+  const title = $('idea').value.trim();
+  $('idea').value = '';
+  // Une carte dont l'idée a été écrite est gardée, même sans autre changement.
+  const e = { id: uid(), path: null, dirty: !!title, updated: Date.now(), doc: fromTemplate(key) };
+  if (title) e.doc.root.text = title;
   entries.unshift(e);
   openMapEntry(e);
 }
@@ -1135,7 +1284,7 @@ function thumbnail(d, host) {
   paint(svg, d, m);
   host.appendChild(svg);
 }
-function card(host, d, title, subtitle, onclick) {
+function card(host, d, title, lines, onclick) {
   const c = document.createElement('div');
   c.className = 'card';
   const b = button(c, '', onclick, 'open');
@@ -1143,25 +1292,27 @@ function card(host, d, title, subtitle, onclick) {
   const label = document.createElement('span');
   label.className = 'label';
   label.appendChild(document.createElement('b')).textContent = title;
-  label.appendChild(document.createElement('small')).textContent = subtitle;
+  for (const l of lines) label.appendChild(document.createElement('small')).textContent = l;
   b.appendChild(label);
   host.appendChild(c);
   return c;
 }
 function renderHome() {
   $('templates').textContent = ''; $('recents').textContent = '';
-  for (const [key, t] of Object.entries(TEMPLATES)) card($('templates'), fromTemplate(key), t.name, t.hint, () => createMap(key)).dataset.template = key;
+  for (const [key, t] of Object.entries(TEMPLATES)) card($('templates'), fromTemplate(key), t.name, [t.hint], () => createMap(key)).dataset.template = key;
   const list = entries.filter(e => e.dirty || e.path).sort((a, b) => b.updated - a.updated);
   for (const e of list) {
     const when = new Date(e.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    const file = e.path ? e.path.split(/[\\/]/).pop() + (e.dirty ? ' · modifiée' : '') : 'non enregistrée';
-    const c = card($('recents'), e.doc, e.doc.root.text.split('\n')[0] || 'Sans titre', `${when} · ${file}`, () => openEntry(e));
-    button(c, '×', () => forget(e), 'del').setAttribute('aria-label', 'Retirer de la liste');
+    const file = !e.path ? 'Pas de fichier' : e.dirty ? 'Changements à enregistrer' : e.path.split(/[\\/]/).pop();
+    const c = card($('recents'), e.doc, e.doc.root.text.split('\n')[0] || 'Sans titre', [file, `Modifiée le ${when}`], () => openEntry(e));
+    const del = button(c, '', () => forget(e), 'del');
+    del.setAttribute('aria-label', 'Retirer de la liste'); del.title = 'Retirer de la liste';
+    el('use', { href: '#i-close' }, el('svg', { class: 'icon' }, del));
   }
   $('empty').hidden = !!list.length;
   $('hBack').hidden = !doc;
 }
-function goHome() { commit(); renderHome(); $('home').hidden = false; }
+function goHome() { commit(); renderHome(); showHome(true); }
 
 async function openMap() {
   commit();
@@ -1176,6 +1327,18 @@ $('file').addEventListener('change', async () => {
   try { await loadFile(clean(JSON.parse(await f.text())), f.name); }
   catch (err) { notice('Ouverture impossible : ' + err.message); }
 });
+
+async function openPending() {
+  const files = await desktop.takePending();
+  for (const f of files) {
+    stopShow(); commit();
+    for (const d of $$('dialog[open]')) if (d.id !== 'ask') d.close();
+    try {
+      if (f.error) throw new Error(f.error);
+      await loadFile(clean(JSON.parse(f.content)), f.path);
+    } catch (err) { await notice('Ouverture impossible : ' + err.message); }
+  }
+}
 
 function download(name, blob) {
   const a = document.createElement('a');
@@ -1414,7 +1577,8 @@ const buttons = {
   bHome: goHome, bOpen: openMap, bSave: () => saveMap(false), bChild: commands.child, bSibling: commands.sibling, bFold: commands.fold,
   bDelete: remove, bUndo: commands.undo, bRedo: commands.redo, bShow: present, bPanel: togglePanel, bPrefs: openPrefs, bHelp: openHelp,
   helpClose: () => $('help').close(), bFit: commands.fit, bZoomIn: () => zoomCenter(1.2), bZoomOut: () => zoomCenter(1 / 1.2),
-  hBack: () => { $('home').hidden = true; render(); fit(); }, hOpen: openMap, hPrefs: openPrefs,
+  hBack: () => { showHome(false); render(); fit(); }, hOpen: openMap,
+  docName: () => { select(doc.root.id); startEdit(doc.root.id); },
   pPrev: () => step(-1), pNext: () => step(1), pQuit: stopShow
 };
 for (const id in buttons) $(id).addEventListener('click', e => { e.currentTarget.blur(); buttons[id](); });
@@ -1468,7 +1632,7 @@ addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (!$('home').hidden) {
     if (e.key === 'Escape' && doc) buttons.hBack();
-    else if (cmd === 'open' || cmd === 'prefs') { e.preventDefault(); commands[cmd](); }
+    else if (['open', 'prefs', 'help'].includes(cmd)) { e.preventDefault(); commands[cmd](); }
     return;
   }
   if (cmd && ANYWHERE.includes(cmd) && (ctrl || !typing)) { e.preventDefault(); commands[cmd](); return; }
@@ -1478,6 +1642,10 @@ addEventListener('keydown', e => {
   if (e.altKey && !ctrl && e.key.startsWith('Arrow')) { e.preventDefault(); reorder(e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1); return; }
   if (cmd) { e.preventDefault(); commands[cmd](); }
   else if (!ctrl && e.key.startsWith('Arrow')) { e.preventDefault(); navigate(e.key); }
+});
+
+$('idea').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); createMap('mind'); }
 });
 
 addEventListener('resize', () => { if (show) showSlide(); else { applyView(); placeEditor(); } });
@@ -1507,14 +1675,21 @@ addEventListener('beforeunload', () => {
   buildPanel(); buildPrefs();
   const last = entries.find(e => e.id === current);
   if (last) { doc = last.doc; selected = doc.root.id; } else current = null;
-  $('home').hidden = !!doc && prefs.startup === 'last';
+  showHome(!doc || prefs.startup !== 'last');
   applyPrefs();
   if (doc) openingView();
   if (skipped) {
     // On garde une copie avant que la prochaine sauvegarde ne remplace les données.
     if (!desktop) try { localStorage.setItem(STORE + '.secours', saved); } catch {}
     else await desktop.keepBackup();
-    notice("Certaines cartes enregistrées n'ont pas pu être relues. Une copie de secours a été gardée.");
+    await notice("Certaines cartes enregistrées n'ont pas pu être relues. Une copie de secours a été gardée.");
+  }
+  if (desktop) {
+    // Les demandes sont traitées une par une.
+    let queue = Promise.resolve();
+    const next = () => { queue = queue.then(openPending).catch(console.error); };
+    desktop.onPending(next);
+    next();
   }
 })();
 </script>

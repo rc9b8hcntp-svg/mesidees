@@ -14,6 +14,10 @@ Un logiciel de cartes mentales pour Windows et Mac. Tout est gratuit : aucun com
 - Sauvegarde automatique, et fichiers `.idees` à ouvrir et enregistrer
 - Export en image PNG, en SVG ou en texte (Markdown)
 
+## Les fichiers `.idees`
+
+Une carte enregistrée porte l'extension `.idees`. Une fois le logiciel installé, ces fichiers ont leur propre icône et un double-clic les ouvre dans Mes Idées (Windows et macOS). Ce sont des fichiers texte au format JSON.
+
 ## Utiliser sans installer
 
 Ouvre `src/index.html` dans un navigateur.

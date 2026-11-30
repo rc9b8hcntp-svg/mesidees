@@ -36,6 +36,32 @@ function autosave(data) {
   }
 }
 
+// Fichiers .idees demandés par le système (double-clic, « Ouvrir avec »), en attente d'être lus par la page.
+const pending = [];
+const isMapFile = (file) => {
+  try {
+    return /\.idees$/i.test(file) && fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+};
+const filesFromArgs = (argv, cwd) => argv.slice(1)
+  .filter((a) => !a.startsWith('-'))
+  .map((a) => path.resolve(cwd, a))
+  .filter(isMapFile);
+
+function showWindow() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+}
+
+function requestOpen(files) {
+  if (!files.length) return;
+  pending.push(...files);
+  if (win) win.webContents.send('files-pending');
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1280,
@@ -83,6 +109,16 @@ const readMap = (file) => {
 
 ipcMain.handle('read', (_e, file) => (allowed.has(file) ? readMap(file) : null));
 
+ipcMain.handle('take-pending', () => pending.splice(0).map((file) => {
+  try {
+    const content = readMap(file);
+    allow(file);
+    return { path: file, content };
+  } catch (err) {
+    return { path: file, error: err.message };
+  }
+}));
+
 ipcMain.handle('open', async () => {
   const r = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
@@ -124,10 +160,17 @@ ipcMain.handle('export', async (_e, { name, ext, data }) => {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.focus();
+  app.on('second-instance', (_e, argv, cwd) => {
+    showWindow();
+    requestOpen(filesFromArgs(argv, cwd));
+  });
+  // macOS passe par cet événement, parfois avant que l'application soit prête.
+  app.on('open-file', (e, file) => {
+    e.preventDefault();
+    if (!isMapFile(file)) return;
+    requestOpen([file]);
+    if (win) showWindow();
+    else if (app.isReady()) createWindow();
   });
   app.whenReady().then(() => {
     try {
@@ -138,6 +181,7 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(process.platform === 'darwin'
       ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
       : null);
+    pending.push(...filesFromArgs(process.argv, process.cwd()));
     createWindow();
     app.on('activate', () => { if (!win) createWindow(); });
   });
