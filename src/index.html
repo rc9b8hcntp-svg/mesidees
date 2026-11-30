@@ -6,191 +6,548 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:">
 <title>Mes Idées</title>
 <style>
-:root{--bg:#f6f5f1;--panel:#fff;--ink:#1f2330;--soft:#6b7080;--line:#dedbd2;--accent:#3b5bdb;--dot:#d9d6cc}
-:root[data-theme="dark"]{--bg:#15171e;--panel:#1e212b;--ink:#eceef5;--soft:#9aa0b2;--line:#323646;--accent:#7b93ff;--dot:#2a2e3b}
+:root{
+  --bg:#f0f2f7;--grid:#e2e6f0;--panel:#fff;--sunk:#f4f6fb;--ink:#14213d;--soft:#566180;--line:#d9deea;
+  --accent:#2743d6;--on-accent:#fff;--mark:#ffd84d;--on-mark:#14213d;--rail:#14213d;--rail-ink:#c3ccea;
+  --float:0 10px 30px rgba(20,33,61,.16),0 0 0 1px rgba(20,33,61,.07);
+  --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Bahnschrift","Avenir Next","Segoe UI",system-ui,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#121829;--grid:#1c2439;--panel:#1b2440;--sunk:#232e50;--ink:#eef1fb;--soft:#9ea9ca;--line:#313e66;
+  --accent:#8ea0ff;--on-accent:#0b1020;--rail:#0b1020;--rail-ink:#aab5da;
+  --float:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);color-scheme:dark;
+}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif}
-#app{display:flex;flex-direction:column;height:100%}
-header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-button,input,textarea{font:inherit;color:inherit}
-button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
-button:hover{border-color:var(--accent)}
-button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
-button.main{background:var(--accent);border-color:var(--accent);color:#fff}
-.sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.4 var(--ui)}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--accent)}
+button:disabled,select:disabled{opacity:.38;cursor:default}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+button[aria-pressed="true"]{background:var(--mark);border-color:var(--mark);color:var(--on-mark)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input[type=checkbox]{appearance:none;width:38px;height:22px;margin:0;flex:none;border-radius:11px;background:var(--line);position:relative;cursor:pointer}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]:checked::after{transform:translateX(16px)}
+
+/* Ossature : barre latérale, puis la carte ou l'accueil dans la même case */
+#app{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:100%}
+#rail{grid-column:1;grid-row:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;background:var(--rail)}
+#logo{width:40px;height:40px;margin-bottom:14px}
+#rail button{flex-direction:column;gap:3px;width:64px;padding:8px 0;border:0;border-radius:10px;background:none;color:var(--rail-ink);font-size:11px}
+#rail button:hover{background:rgba(255,255,255,.1);color:#fff}
+#rail button[aria-current="page"]{background:var(--mark);color:var(--on-mark);font-weight:600}
+#rail .grow{flex:1}
+#rail :focus-visible{outline-color:var(--mark)}
+#main,#home{grid-column:2;grid-row:1;min-width:0;min-height:0}
+#main{display:flex;flex-direction:column}
 .grow{flex:1}
-input[type=search]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;width:170px}
-#stage{position:relative;flex:1;min-height:0}
-#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:24px 24px}
+
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+#title{flex:1 1 180px;min-width:0}
+#docName{display:block;max-width:100%;min-height:0;padding:0;border:0;background:none;font:600 18px/1.25 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{display:block;color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;background:var(--sunk);border-radius:8px;color:var(--soft)}
+.search:focus-within{box-shadow:0 0 0 2px var(--accent)}
+.search input{width:130px;border:0;background:none;outline:0;color:var(--ink)}
+#export{width:112px}
+
+#work{flex:1;display:flex;min-height:0}
+#stage{position:relative;flex:1;min-width:0;min-height:0}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map.dots{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
 #map.panning{cursor:grabbing}
 .node{cursor:pointer}
-#editor{position:absolute;display:none;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:10px;background:var(--panel);text-align:center;outline:none;transform-origin:0 0;z-index:5}
-#side{position:absolute;right:12px;top:12px;width:240px;max-height:calc(100% - 70px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 8px 24px #0002}
-#side[hidden]{display:none}
-#side h2{font-size:12px;margin:0 0 6px;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
-#colors{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-#colors button{width:26px;height:26px;padding:0;border-radius:50%;border:2px solid transparent}
-#colors button[aria-pressed="true"]{border-color:var(--ink)}
-#note{width:100%;height:110px;resize:vertical;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
-footer{display:flex;gap:16px;padding:4px 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden}
-dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:440px;width:calc(100% - 32px)}
-dialog::backdrop{background:#0007}
-dialog h1{font-size:17px;margin:0 0 12px}
+#editor{position:absolute;left:0;top:0;display:none;resize:none;overflow:hidden;border:2px solid var(--accent);border-radius:10px;background:var(--panel);outline:none;transform-origin:0 0;z-index:5}
+#dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:stretch;gap:2px;padding:6px;border-radius:16px;background:var(--panel);box-shadow:var(--float)}
+#dock button{flex-direction:column;gap:2px;min-width:58px;padding:5px 8px;border:0;border-radius:10px;font-size:11px;white-space:nowrap}
+#dock button:hover:not(:disabled){background:var(--sunk)}
+#dock i{width:1px;margin:6px 4px;background:var(--line)}
+#zoombox{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:2px;padding:3px;border-radius:10px;background:var(--panel);box-shadow:var(--float);font-size:12px}
+#zoombox button{min-height:28px;padding:2px 6px;border:0}
+#zoombox .icon{width:17px;height:17px}
+#zoom{min-width:44px;text-align:center}
+#count{padding:0 8px;color:var(--soft);border-left:1px solid var(--line);margin-left:4px}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:8;max-width:90%;padding:9px 16px;border-radius:10px;background:var(--ink);color:var(--panel);box-shadow:var(--float);pointer-events:none}
+
+#side{width:288px;flex:none;display:flex;flex-direction:column;min-height:0;background:var(--panel);border-left:1px solid var(--line)}
+#tabs{display:flex;gap:2px;margin:12px 14px 4px;padding:3px;border-radius:10px;background:var(--sunk)}
+#tabs button{flex:1;min-height:30px;border:0;background:none}
+#tabs button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(20,33,61,.18)}
+.page{flex:1;overflow:auto;padding:0 14px 16px}
+.page h2{font:600 14px var(--display);margin:18px 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;margin:6px 0}
+.row select{max-width:160px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:38px}
+#shapes{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+#shapes button{min-width:0;padding:0;height:34px}
+#shapes svg{width:28px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+#shapes text{fill:currentColor;stroke:none;font:600 12px var(--ui)}
+.swatch{width:28px;height:28px;min-width:0!important;min-height:0;padding:0;border-radius:50%;border:0}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+.auto,.auto[aria-pressed="true"]{background:linear-gradient(135deg,#fff 45%,#8a93ab 46%,#8a93ab 54%,#fff 55%);border:1px solid var(--line)}
+.color{display:flex;gap:6px;align-items:center}
+.color input{width:44px;height:30px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.color.unset input{opacity:.5}
+.color button{min-height:30px;padding:2px 10px;font-size:12px}
+.color button[aria-pressed="true"]{background:var(--sunk);border-color:transparent;color:var(--soft)}
+.wide{width:100%;margin-top:8px}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.themes button{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;font-size:12px}
+.themes span{display:flex}
+.themes i{width:14px;height:14px;margin-right:-3px;border-radius:50%;border:1.5px solid var(--panel)}
+#note{width:100%;height:220px;resize:vertical;margin-top:14px;padding:10px;background:var(--sunk);border:1px solid var(--line);border-radius:10px}
+
+/* Accueil */
+#home{z-index:6;overflow:auto;background:var(--bg);padding:0 max(20px,calc(50% - 470px)) 48px}
+.hero{padding:44px 0 8px}
+.hero h1{margin:0 0 18px;font:600 clamp(28px,4vw,42px)/1.1 var(--display);letter-spacing:-.01em}
+.seed{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#idea{flex:1 1 280px;width:100%;min-width:0;max-width:520px;height:60px;padding:0 26px;border:0;border-radius:18px;background:#2743d6;color:#fff;font:600 20px var(--display);box-shadow:0 0 0 0 var(--mark);transition:box-shadow .15s}
+#idea::placeholder{color:#dbe1ff}
+#idea:focus{outline:0;box-shadow:0 0 0 6px var(--mark)}
+.hero p{margin:14px 0 0;color:var(--soft)}
+#home h2{margin:28px 0 12px;font:600 19px var(--display)}
+.homebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--panel);border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.card:hover,.card:focus-within{box-shadow:0 0 0 3px var(--mark)}
+.card>button.open{display:block;min-height:0;border:0;border-radius:0;padding:0;text-align:left;background:none}
+.card .open svg{display:block;width:100%;height:124px;padding:6px;background:var(--bg);pointer-events:none}
+.card .label{display:block;padding:10px 42px 10px 12px}
+.card b{display:block;font:600 15px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card small{display:block;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .del{position:absolute;right:8px;bottom:16px;min-height:30px;padding:3px 6px;border:0;background:none;color:var(--soft)}
+#recents .open svg{height:140px}
+#empty{margin:0;padding:28px;border:2px dashed var(--line);border-radius:14px;color:var(--soft)}
+
+dialog{background:var(--panel);color:var(--ink);border:0;border-radius:18px;padding:22px;max-width:460px;width:calc(100% - 32px);max-height:calc(100% - 32px);box-shadow:var(--float)}
+dialog::backdrop{background:rgba(11,16,32,.55)}
+dialog h1{margin:0 0 14px;font:600 20px var(--display)}
 dialog table{width:100%;border-collapse:collapse}
-dialog td{padding:4px 0;border-bottom:1px solid var(--line)}
-dialog td:first-child{font-weight:600;width:46%}
-dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:16px 0 0;padding:0}
-@media (max-width:640px){#side{top:auto;bottom:12px;left:12px;width:auto;max-height:45%}#note{height:56px}footer .tip{display:none}}
+dialog td{padding:6px 0;border-bottom:1px solid var(--line)}
+dialog td:first-child{width:44%;font-weight:600}
+dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 0;padding:0}
+#prefs{max-width:640px}
+.prefsbody{display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px}
+.prefsnav{display:flex;flex-direction:column;gap:4px}
+.prefsnav button{justify-content:flex-start;border:0}
+#prefs .row{padding:4px 0;border-bottom:1px solid var(--line);margin:0;min-height:46px}
+#keys{max-height:min(380px,48vh);overflow:auto;padding-right:6px}
+.keyrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}
+.keyrow span{flex:1}
+.keyrow button{min-height:30px;padding:2px 9px}
+.keyrow button.key{min-width:120px;font-weight:600;font-size:12px;background:var(--sunk)}
+.keyrow button.waiting{background:var(--mark);color:var(--on-mark)}
+#keyMsg{color:var(--soft);min-height:20px;margin:8px 0;font-size:12px}
+
+#show{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:15;display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:var(--float)}
+#show button{border:0}
+body.presenting #app{grid-template-columns:0 minmax(0,1fr)}
+body.presenting #rail,body.presenting #top,body.presenting #side,body.presenting #dock,body.presenting #zoombox{display:none!important}
+body.presenting #map{background-image:none;cursor:pointer}
+body.presenting .node,body.presenting path{transition:opacity .35s}
+@media (prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
+
+@media (max-width:1100px){#side{width:250px}#shapes{grid-template-columns:repeat(3,1fr)}.wideonly{display:none}}
+@media (max-width:720px){
+  #app,body.presenting #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #rail{grid-column:1;grid-row:2;flex-direction:row;justify-content:space-around;padding:4px}
+  #main,#home{grid-column:1;grid-row:1}
+  #logo,#rail .grow{display:none}
+  #work{flex-direction:column}
+  #side{width:auto;height:42%;border-left:0;border-top:1px solid var(--line)}
+  #shapes{grid-template-columns:repeat(6,1fr)}
+  #dock{bottom:8px;padding:4px}
+  #dock button{min-width:42px;padding:6px 4px}
+  #dock button span{display:none}
+  #dock i{margin:6px 1px}
+  #count{display:none}
+  .search{flex:1}.search input{width:100%}
+  .hero{padding-top:24px}
+  .prefsbody{grid-template-columns:1fr}.prefsnav{flex-direction:row}
+  #note{height:90px}
+}
 </style>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" hidden>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 18V6h6l2 2.5h9V11"/><path d="M3 18l3-7h15l-3 7z"/></symbol>
+  <symbol id="i-prefs" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.500" cy="17" r="2.500"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.600 2.600 0 115 1c-.8 1.2-2.500 1.500-2.500 3.200"/><path d="M12 17.200v.1"/></symbol>
+  <symbol id="i-child" viewBox="0 0 24 24"><rect x="2.500" y="4" width="9" height="6" rx="2"/><path d="M7 10v4a3 3 0 003 3h2"/><path d="M17 13.500v7M13.500 17h7"/></symbol>
+  <symbol id="i-sibling" viewBox="0 0 24 24"><rect x="4" y="3.500" width="16" height="6.500" rx="2"/><path d="M12 13.500v7.500M8.300 17.200h7.400"/></symbol>
+  <symbol id="i-fold" viewBox="0 0 24 24"><path d="M7 4l5 5 5-5"/><path d="M7 20l5-5 5 5"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/><path d="M10 10.500v6M14 10.500v6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5"/><path d="M4 10h10a6 6 0 016 6v2"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 5l5 5-5 5"/><path d="M20 10H10a6 6 0 00-6 6v2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.500v13l11-6.500z"/></symbol>
+  <symbol id="i-style" viewBox="0 0 24 24"><rect x="3.500" y="4" width="17" height="16" rx="3"/><path d="M14.500 4v16"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.500"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+  <symbol id="i-al" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+  <symbol id="i-ac" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M5.500 18h13"/></symbol>
+  <symbol id="i-ar" viewBox="0 0 24 24"><path d="M4 6h16M10 12h10M7 18h13"/></symbol>
+</svg>
 <div id="app">
-<header>
-  <button id="bNew" title="Nouvelle carte (Ctrl+N)">Nouvelle</button>
-  <button id="bOpen" title="Ouvrir (Ctrl+O)">Ouvrir</button>
-  <button id="bSave" class="main" title="Enregistrer (Ctrl+S)">Enregistrer</button>
-  <span class="sep"></span>
-  <button id="bChild" title="Ajouter une sous-idée (Tab)">+ Sous-idée</button>
-  <button id="bSibling" title="Ajouter une idée au même niveau (Entrée)">+ Idée</button>
-  <button id="bFold" title="Replier / déplier (Espace)">Replier</button>
-  <button id="bDelete" title="Supprimer (Suppr)">Supprimer</button>
-  <span class="sep"></span>
-  <button id="bUndo" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
-  <button id="bRedo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">↷</button>
+<nav id="rail" aria-label="Navigation">
+  <svg id="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20L9 11M20 20l12-8M20 20L10 31M20 20l11 10" stroke="#c3ccea" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="11" r="4" fill="#ff8a3d"/><circle cx="32" cy="12" r="4" fill="#4fd18b"/><circle cx="10" cy="31" r="4" fill="#f272b6"/><circle cx="31" cy="30" r="4" fill="#ffd84d"/><circle cx="20" cy="20" r="7" fill="#fff"/></svg>
+  <button id="bHome"><svg class="icon"><use href="#i-home"/></svg>Accueil</button>
+  <button id="bOpen"><svg class="icon"><use href="#i-open"/></svg>Ouvrir</button>
   <span class="grow"></span>
-  <input type="search" id="search" placeholder="Chercher (Ctrl+F)">
-  <button id="bPng">Image PNG</button>
-  <button id="bSvg">SVG</button>
-  <button id="bText">Texte</button>
-  <button id="bTheme" title="Thème clair / sombre" aria-label="Thème clair ou sombre">◐</button>
-  <button id="bHelp" title="Aide (F1)" aria-label="Aide">?</button>
-</header>
-<div id="stage">
-  <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte mentale"><g id="view"></g></svg>
-  <textarea id="editor" aria-label="Texte de l'idée" maxlength="500"></textarea>
-  <aside id="side" hidden>
-    <h2>Couleur de la branche</h2>
-    <div id="colors"></div>
-    <h2>Note</h2>
-    <textarea id="note" placeholder="Détails sur cette idée…" maxlength="5000"></textarea>
-  </aside>
+  <button id="bPrefs"><svg class="icon"><use href="#i-prefs"/></svg>Réglages</button>
+  <button id="bHelp"><svg class="icon"><use href="#i-help"/></svg>Aide</button>
+</nav>
+<div id="main">
+  <header id="top">
+    <div id="title"><button id="docName" title="Renommer l'idée centrale"></button><span id="status"></span></div>
+    <label class="search"><svg class="icon"><use href="#i-search"/></svg><input type="search" id="search" placeholder="Chercher" aria-label="Chercher dans la carte"></label>
+    <button id="bShow"><svg class="icon"><use href="#i-play"/></svg><span class="wideonly">Exposé</span></button>
+    <button id="bPanel" aria-label="Panneau de style"><svg class="icon"><use href="#i-style"/></svg><span class="wideonly">Style</span></button>
+    <select id="export" aria-label="Exporter">
+      <option value="">Exporter</option>
+      <option value="png">Image PNG</option>
+      <option value="svg">Image SVG</option>
+      <option value="md">Texte (Markdown)</option>
+      <option value="saveas">Enregistrer sous…</option>
+    </select>
+    <button id="bSave" class="main">Enregistrer</button>
+  </header>
+  <div id="work">
+    <div id="stage">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Carte"><g id="view"></g></svg>
+      <textarea id="editor" aria-label="Texte de l'idée" maxlength="500"></textarea>
+      <div id="zoombox">
+        <button id="bZoomOut" aria-label="Dézoomer"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <span id="zoom"></span>
+        <button id="bZoomIn" aria-label="Zoomer"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <button id="bFit" aria-label="Recentrer"><svg class="icon"><use href="#i-fit"/></svg></button>
+        <span id="count"></span>
+      </div>
+      <div id="toast" role="status" hidden></div>
+      <div id="dock" role="toolbar" aria-label="Idée sélectionnée">
+        <button id="bChild"><svg class="icon"><use href="#i-child"/></svg><span>Sous-idée</span></button>
+        <button id="bSibling"><svg class="icon"><use href="#i-sibling"/></svg><span>Idée</span></button>
+        <button id="bFold"><svg class="icon"><use href="#i-fold"/></svg><span>Replier</span></button>
+        <button id="bDelete"><svg class="icon"><use href="#i-delete"/></svg><span>Supprimer</span></button>
+        <i></i>
+        <button id="bUndo"><svg class="icon"><use href="#i-undo"/></svg><span>Annuler</span></button>
+        <button id="bRedo"><svg class="icon"><use href="#i-redo"/></svg><span>Rétablir</span></button>
+      </div>
+    </div>
+    <aside id="side">
+      <div id="tabs" role="tablist">
+        <button data-tab="idea" role="tab">Idée</button>
+        <button data-tab="map" role="tab">Carte</button>
+        <button data-tab="note" role="tab">Note</button>
+      </div>
+      <div class="page" data-page="idea">
+        <h2>Forme</h2><div id="shapes"></div>
+        <h2>Couleur de la branche</h2><div class="chips" id="colors"></div>
+        <h2>Couleurs de l'idée</h2>
+        <div class="row">Fond <span class="color" data-style="fill"></span></div>
+        <div class="row">Bordure <span class="color" data-style="border"></span></div>
+        <div class="row">Texte <span class="color" data-style="textColor"></span></div>
+        <div class="row">Épaisseur <select data-style="borderWidth"></select></div>
+        <h2>Texte</h2>
+        <div class="row">Taille <select data-style="size"></select></div>
+        <div class="chips">
+          <button id="sBold" aria-label="Gras" title="Gras"><b>G</b></button>
+          <button id="sItalic" aria-label="Italique" title="Italique"><i>I</i></button>
+          <button data-align="left" aria-label="Aligner à gauche" title="Aligner à gauche"><svg class="icon"><use href="#i-al"/></svg></button>
+          <button data-align="center" aria-label="Centrer" title="Centrer"><svg class="icon"><use href="#i-ac"/></svg></button>
+          <button data-align="right" aria-label="Aligner à droite" title="Aligner à droite"><svg class="icon"><use href="#i-ar"/></svg></button>
+        </div>
+        <h2>Pour aller vite</h2>
+        <button class="wide" id="sLevel">Appliquer à tout ce niveau</button>
+        <button class="wide" id="sReset">Réinitialiser le style</button>
+      </div>
+      <div class="page" data-page="map" hidden>
+        <h2>Structure</h2><div class="row">Modèle <select data-map="template"></select></div>
+        <h2>Thème de couleurs</h2><div class="themes" id="themes"></div>
+        <h2>Branches</h2>
+        <div class="row">Tracé <select data-map="line"></select></div>
+        <div class="row">Épaisseur <select data-map="width"></select></div>
+        <div class="row"><label for="rainbow">Une couleur par branche</label><input type="checkbox" id="rainbow"></div>
+        <h2>Page</h2>
+        <div class="row">Fond <span class="color" id="bgColor"></span></div>
+        <div class="row">Police <select data-map="font"></select></div>
+        <div class="row">Espacement <select data-map="spacing"></select></div>
+      </div>
+      <div class="page" data-page="note" hidden>
+        <textarea id="note" aria-label="Note" placeholder="Détails sur cette idée…" maxlength="5000"></textarea>
+      </div>
+    </aside>
+  </div>
 </div>
-<footer>
-  <span id="status"></span>
-  <span id="count"></span>
-  <span class="grow"></span>
-  <span class="tip">Glisse une idée sur une autre pour la déplacer · molette : zoom</span>
-  <button id="bFit" style="padding:0 8px">Recentrer</button>
-</footer>
+<section id="home" hidden aria-label="Accueil">
+  <div class="hero">
+    <h1>Quelle est ton idée ?</h1>
+    <div class="seed">
+      <input id="idea" maxlength="200" placeholder="Écris-la ici" aria-label="Idée centrale de la nouvelle carte" autocomplete="off">
+      <div class="homebar">
+        <button id="hOpen">Ouvrir un fichier</button>
+        <button id="hBack">Revenir à la carte</button>
+      </div>
+    </div>
+    <p>Appuie sur Entrée, ou choisis la forme de ta carte.</p>
+  </div>
+  <h2>Nouvelle carte</h2>
+  <div class="cards" id="templates"></div>
+  <h2>Tes cartes</h2>
+  <p id="empty">Tes cartes apparaîtront ici dès que tu en auras modifié une.</p>
+  <div class="cards" id="recents"></div>
+</section>
 </div>
+
+<div id="show" hidden>
+  <button id="pPrev" aria-label="Précédent"><svg class="icon"><use href="#i-left"/></svg></button>
+  <span id="pPos"></span>
+  <button id="pNext" aria-label="Suivant"><svg class="icon"><use href="#i-right"/></svg></button>
+  <button id="pQuit">Quitter</button>
+</div>
+
 <dialog id="ask"><h1 id="askTitle"></h1><p id="askText"></p><menu><button id="askNo">Annuler</button><button id="askYes" class="main">Continuer</button></menu></dialog>
 <dialog id="help">
   <h1>Raccourcis</h1>
-  <table>
-    <tr><td>Tab</td><td>Ajouter une sous-idée</td></tr>
-    <tr><td>Entrée</td><td>Ajouter une idée au même niveau</td></tr>
-    <tr><td>F2 ou double-clic</td><td>Modifier le texte</td></tr>
-    <tr><td>Maj + Entrée</td><td>Aller à la ligne dans une idée</td></tr>
-    <tr><td>Suppr</td><td>Supprimer</td></tr>
-    <tr><td>Espace</td><td>Replier / déplier</td></tr>
-    <tr><td>Flèches</td><td>Se déplacer dans la carte</td></tr>
-    <tr><td>Alt + ↑ / ↓</td><td>Changer l'ordre</td></tr>
-    <tr><td>Ctrl + Z / Y</td><td>Annuler / rétablir</td></tr>
-    <tr><td>Ctrl + S / O / N</td><td>Enregistrer / ouvrir / nouvelle</td></tr>
-    <tr><td>Ctrl + 0</td><td>Recentrer</td></tr>
-  </table>
+  <table id="helpTable"></table>
   <menu><button id="helpClose" class="main">Fermer</button></menu>
+</dialog>
+<dialog id="prefs">
+  <h1>Réglages</h1>
+  <div class="prefsbody">
+    <div class="prefsnav"><button data-ptab="general">Général</button><button data-ptab="keys">Raccourcis</button></div>
+    <div>
+      <div data-ppage="general">
+        <div class="row">Apparence <select data-pref="appearance"></select></div>
+        <div class="row">Au démarrage <select data-pref="startup"></select></div>
+        <div class="row">Zoom à l'ouverture <select data-pref="zoom"></select></div>
+        <div class="row">Thème des nouvelles cartes <select data-pref="palette"></select></div>
+        <div class="row"><label for="pSpell">Vérifier l'orthographe</label><input type="checkbox" id="pSpell" data-pref="spellcheck"></div>
+        <div class="row"><label for="pConfirm">Confirmer avant de supprimer une branche</label><input type="checkbox" id="pConfirm" data-pref="confirmDelete"></div>
+        <div class="row"><label for="pDots">Afficher le quadrillage</label><input type="checkbox" id="pDots" data-pref="dots"></div>
+      </div>
+      <div data-ppage="keys" hidden>
+        <div id="keys"></div>
+        <p id="keyMsg" aria-live="polite"></p>
+        <button id="keysReset">Raccourcis par défaut</button>
+      </div>
+    </div>
+  </div>
+  <menu><button id="prefsClose" class="main">Fermer</button></menu>
 </dialog>
 <input type="file" id="file" accept=".idees,.json,application/json" hidden>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+const $$ = sel => [...document.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
 const desktop = window.desktop || null;
-const COLORS = ['#e8590c','#2b8a3e','#1971c2','#9c36b5','#c2255c','#0c8599','#e67700','#5f3dc4','#495057'];
-const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
-const HGAP = 56, VGAP = 14, MAXW = 240;
 const STORE = 'mesidees.autosave';
+const MAXW = 240, MAX_NODES = 5000, MAX_RECENTS = 20;
 
-let doc, selected, filePath = null, dirty = false, query = '';
-let undoStack = [], redoStack = [];
-let view = { x: 0, y: 0, k: 1 };
-let boxes = new Map();
-let editing = null;
+/* ---------- Réglages disponibles ---------- */
+const PALETTES = {
+  arc: { name: 'Arc-en-ciel', root: '#2743d6', colors: ['#e8590c','#2b8a3e','#1971c2','#9c36b5','#c2255c','#0c8599','#e67700','#5f3dc4'] },
+  ocean: { name: 'Océan', root: '#1864ab', colors: ['#1c7ed6','#1098ad','#4263eb','#0ca678','#15aabf','#364fc7'] },
+  foret: { name: 'Forêt', root: '#2b6e3f', colors: ['#37b24d','#74b816','#0ca678','#8d6e3f','#5c940d','#087f5b'] },
+  soleil: { name: 'Coucher de soleil', root: '#c92a2a', colors: ['#f76707','#f59f00','#e64980','#ae3ec9','#e03131','#d9480f'] },
+  bonbon: { name: 'Bonbon', root: '#7950f2', colors: ['#f06595','#cc5de8','#845ef7','#22b8cf','#ff922b','#51cf66'] },
+  encre: { name: 'Encre', root: '#343a40', colors: ['#868e96','#6b747d','#99a1a9','#7d868f'] }
+};
+const FONTS = {
+  systeme: { name: 'Moderne', css: '"Segoe UI", system-ui, -apple-system, sans-serif' },
+  serif: { name: 'Classique', css: 'Georgia, "Times New Roman", serif' },
+  ronde: { name: 'Manuscrite', css: '"Comic Sans MS", "Chalkboard SE", cursive' },
+  titre: { name: 'Affiche', css: '"Trebuchet MS", Verdana, sans-serif' },
+  mono: { name: 'Machine', css: 'Consolas, Menlo, monospace' }
+};
+const TEMPLATES = {
+  mind: { name: 'Carte mentale', hint: 'Branches de chaque côté', root: 'Mon idée', child: 'Idée', count: 4 },
+  logic: { name: 'Diagramme logique', hint: 'De gauche à droite', root: 'Question', child: 'Réponse', count: 3 },
+  brace: { name: 'Accolade', hint: 'Un tout et ses parties', root: 'Le tout', child: 'Partie', count: 3 },
+  org: { name: 'Organigramme', hint: 'De haut en bas', root: 'Équipe', child: 'Rôle', count: 3 }
+};
+const SHAPES = { rounded: 'Arrondi', rect: 'Carré', pill: 'Pilule', ellipse: 'Ovale', underline: 'Souligné', none: 'Aucune' };
+const MAP_OPTIONS = {
+  template: Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.name])),
+  line: { auto: 'Automatique', curve: 'Courbe', straight: 'Droit', elbow: 'Angles droits', smooth: 'Angles arrondis' },
+  width: { thin: 'Fine', normal: 'Normale', thick: 'Épaisse' },
+  font: Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.name])),
+  spacing: { compact: 'Serré', normal: 'Normal', wide: 'Aéré' }
+};
+const BORDERS = [0, 1, 2, 3, 5], SIZES = [11, 12, 14, 16, 18, 20, 24, 30, 36];
+const PREF_OPTIONS = {
+  appearance: { system: 'Comme le système', light: 'Claire', dark: 'Sombre' },
+  startup: { home: "Écran d'accueil", last: 'Dernière carte' },
+  zoom: { fit: 'Voir toute la carte', '0.75': '75 %', '1': '100 %', '1.25': '125 %' },
+  palette: Object.fromEntries(Object.entries(PALETTES).map(([k, v]) => [k, v.name]))
+};
+const DEFAULT_PREFS = { appearance: 'system', startup: 'home', zoom: 'fit', palette: 'arc', spellcheck: true, confirmDelete: false, dots: true, panel: innerWidth > 640, keys: {} };
+const COMMANDS = {
+  child: ['Ajouter une sous-idée', 'Tab'], sibling: ['Ajouter une idée au même niveau', 'Enter'], edit: ['Modifier le texte', 'F2'],
+  remove: ['Supprimer', 'Delete'], fold: ['Replier / déplier', 'Space'], undo: ['Annuler', 'Ctrl+Z'], redo: ['Rétablir', 'Ctrl+Y'],
+  save: ['Enregistrer', 'Ctrl+S'], saveAs: ['Enregistrer sous', 'Ctrl+Shift+S'], open: ['Ouvrir', 'Ctrl+O'], home: ['Nouvelle carte / accueil', 'Ctrl+N'],
+  search: ['Chercher', 'Ctrl+F'], fit: ['Recentrer', 'Ctrl+0'], panel: ['Afficher le panneau de style', 'Ctrl+I'],
+  present: ['Mode exposé', 'F5'], prefs: ['Réglages', 'Ctrl+,'], help: ['Aide', 'F1']
+};
+const ANYWHERE = ['save', 'saveAs', 'open', 'home', 'search', 'prefs'];
+
+/* ---------- État ---------- */
+let doc, selected, current = null, entries = [], prefs = { ...DEFAULT_PREFS };
+let undoStack = [], redoStack = [], query = '', tab = 'idea';
+let view = { x: 0, y: 0, k: 1 }, boxes = new Map();
+let editing = null, show = null;
 
 /* ---------- Données ---------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const make = (text, color) => ({ id: uid(), text, note: '', color: color || null, collapsed: false, side: null, children: [] });
-const blank = () => ({ format: 'mesidees', version: 1, root: make('Mon idée') });
+const make = text => ({ id: uid(), text, note: '', color: null, slot: null, collapsed: false, side: null, style: {}, children: [] });
+const defaultMap = () => ({ palette: prefs.palette, background: null, line: 'auto', width: 'normal', rainbow: true, font: 'systeme', spacing: 'normal' });
+function fromTemplate(key, starter = true) {
+  const t = TEMPLATES[key], root = make(t.root);
+  if (starter) for (let i = 0; i < t.count; i++) { const c = make(`${t.child} ${i + 1}`); c.slot = i; root.children.push(c); }
+  return { format: 'mesidees', version: 1, template: key, map: defaultMap(), root };
+}
 
+const isColor = v => /^#[0-9a-f]{6}$/i.test(v);
+const oneOf = (v, obj, fallback) => typeof v === 'string' && Object.hasOwn(obj, v) ? v : fallback;
+function cleanStyle(s) {
+  const out = {};
+  if (!s || typeof s !== 'object') return out;
+  if (oneOf(s.shape, SHAPES, null)) out.shape = s.shape;
+  for (const k of ['fill', 'border', 'textColor']) if (isColor(s[k])) out[k] = s[k];
+  if (BORDERS.includes(s.borderWidth)) out.borderWidth = s.borderWidth;
+  if (SIZES.includes(s.size)) out.size = s.size;
+  for (const k of ['bold', 'italic']) if (typeof s[k] === 'boolean') out[k] = s[k];
+  if (['left', 'center', 'right'].includes(s.align)) out.align = s.align;
+  return out;
+}
 function clean(raw) {
   if (!raw || raw.format !== 'mesidees' || !raw.root) throw new Error("Ce fichier n'est pas une carte « Mes Idées ».");
   let total = 0;
   const seen = new Set();
   const walk = (n, depth) => {
-    if (!n || typeof n !== 'object' || ++total > 5000 || depth > 60) throw new Error('Carte illisible ou trop grande.');
-    const id = typeof n.id === 'string' && !seen.has(n.id) ? n.id : uid();
+    if (!n || typeof n !== 'object' || ++total > MAX_NODES || depth > 500) throw new Error('Carte illisible ou trop grande.');
+    const id = typeof n.id === 'string' && /^[\w-]{1,40}$/.test(n.id) && !seen.has(n.id) ? n.id : uid();
     seen.add(id);
     return {
       id,
       text: String(n.text ?? '').slice(0, 500),
       note: String(n.note ?? '').slice(0, 5000),
-      color: /^#[0-9a-f]{6}$/i.test(n.color) ? n.color : null,
+      color: isColor(n.color) ? n.color : null,
+      slot: Number.isInteger(n.slot) && n.slot >= 0 ? n.slot : null,
       collapsed: n.collapsed === true,
       side: n.side === 'left' || n.side === 'right' ? n.side : null,
+      style: cleanStyle(n.style),
       children: Array.isArray(n.children) ? n.children.map(c => walk(c, depth + 1)) : []
     };
   };
-  return { format: 'mesidees', version: 1, root: walk(raw.root, 0) };
+  const m = raw.map || {};
+  return {
+    format: 'mesidees', version: 1,
+    template: oneOf(raw.template, TEMPLATES, 'mind'),
+    map: {
+      palette: oneOf(m.palette, PALETTES, 'arc'),
+      background: isColor(m.background) ? m.background : null,
+      line: oneOf(m.line, MAP_OPTIONS.line, 'auto'),
+      width: oneOf(m.width, MAP_OPTIONS.width, 'normal'),
+      rainbow: m.rainbow !== false,
+      font: oneOf(m.font, FONTS, 'systeme'),
+      spacing: oneOf(m.spacing, MAP_OPTIONS.spacing, 'normal')
+    },
+    root: walk(raw.root, 0)
+  };
+}
+function cleanPrefs(p) {
+  const out = { ...DEFAULT_PREFS, keys: {} };
+  if (!p || typeof p !== 'object') return out;
+  for (const k in PREF_OPTIONS) out[k] = oneOf(p[k], PREF_OPTIONS[k], out[k]);
+  for (const k of ['spellcheck', 'confirmDelete', 'dots', 'panel']) if (typeof p[k] === 'boolean') out[k] = p[k];
+  for (const k in COMMANDS) if (typeof p.keys?.[k] === 'string') out.keys[k] = p.keys[k].slice(0, 40);
+  return out;
 }
 
-function find(id, node = doc.root, parent = null) {
-  if (node.id === id) return { node, parent };
-  for (const c of node.children) { const r = find(id, c, node); if (r) return r; }
+function find(id, node = doc.root, parent = null, depth = 0) {
+  if (node.id === id) return { node, parent, depth };
+  for (const c of node.children) { const r = find(id, c, node, depth + 1); if (r) return r; }
   return null;
 }
 const contains = (node, id) => node.id === id || node.children.some(c => contains(c, id));
 const countAll = n => 1 + n.children.reduce((s, c) => s + countAll(c), 0);
 
+/* ---------- Historique et sauvegarde automatique ---------- */
 function snapshot() { return JSON.stringify({ doc, selected }); }
 function remember(state = snapshot()) {
   undoStack.push(state);
   if (undoStack.length > 200) undoStack.shift();
   redoStack = [];
 }
-function changed() { dirty = true; render(); autosave(); }
+const entry = () => entries.find(e => e.id === current);
+function changed() {
+  const e = entry();
+  if (e) { e.dirty = true; e.updated = Date.now(); }
+  render(); autosave();
+}
 function restore(from, to) {
   if (!from.length) return;
   to.push(snapshot());
   const s = JSON.parse(from.pop());
   doc = s.doc; selected = s.selected;
+  const e = entry();
+  if (e) e.doc = doc;
   changed();
 }
-
 let saveTimer;
-const autosavePayload = () => JSON.stringify({ doc, filePath, dirty });
+const payload = () => JSON.stringify({ version: 2, current, prefs, entries });
 function autosave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 300);
 }
 function flush() {
   clearTimeout(saveTimer);
-  const data = autosavePayload();
-  if (desktop) desktop.autosave(data).then(ok => { if (!ok) flash('Sauvegarde automatique impossible.'); });
-  else try { localStorage.setItem(STORE, data); } catch { flash('Sauvegarde automatique impossible : enregistre ta carte.'); }
+  const data = payload();
+  const fail = () => flash('Sauvegarde automatique impossible : enregistre ta carte dans un fichier.');
+  if (desktop) desktop.autosave(data).then(ok => { if (!ok) fail(); });
+  else try { localStorage.setItem(STORE, data); } catch { fail(); }
+}
+// Une carte jamais modifiée ni enregistrée n'encombre pas la liste des récentes.
+function prune() {
+  entries = entries.filter(e => e.id === current || e.dirty || e.path);
+  entries.sort((a, b) => b.updated - a.updated);
+  let saved = 0;
+  entries = entries.filter(e => e.id === current || e.dirty || ++saved <= MAX_RECENTS);
 }
 
 /* ---------- Mise en page ---------- */
 const measureCtx = document.createElement('canvas').getContext('2d');
-const styleFor = depth => depth === 0 ? { size: 20, weight: 700, px: 22, py: 14 }
-  : depth === 1 ? { size: 15, weight: 600, px: 16, py: 9 } : { size: 14, weight: 400, px: 12, py: 7 };
+function styleFor(d, n, depth) {
+  const s = n.style, base = depth === 0 ? { size: 20, bold: true, px: 22, py: 14 }
+    : depth === 1 ? { size: 15, bold: true, px: 16, py: 9 } : { size: 14, bold: false, px: 12, py: 7 };
+  const size = s.size || base.size;
+  const bold = s.bold ?? base.bold;
+  const weight = bold ? (depth === 0 ? 700 : 600) : 400;
+  const family = FONTS[d.map.font].css;
+  return { size, weight, italic: !!s.italic, family, px: base.px, py: base.py, shape: s.shape || 'rounded', align: s.align || 'center',
+    font: `${s.italic ? 'italic ' : ''}${weight} ${size}px ${family}` };
+}
 
-function wrap(text, st) {
-  measureCtx.font = `${st.weight} ${st.size}px ${FONT}`;
+function wrap(text, font) {
+  measureCtx.font = font;
   const lines = [];
   for (const para of (text || ' ').split('\n')) {
     let line = '';
-    for (let word of para.split(' ')) {
+    for (const word of para.split(' ')) {
       const test = line ? line + ' ' + word : word;
       if (measureCtx.measureText(test).width <= MAXW) { line = test; continue; }
       if (line) lines.push(line);
@@ -205,49 +562,70 @@ function wrap(text, st) {
   return lines;
 }
 
-function assignSides() {
-  let l = doc.root.children.filter(c => c.side === 'left').length;
-  let r = doc.root.children.filter(c => c.side === 'right').length;
-  for (const c of doc.root.children) if (!c.side) {
+function assignSides(d) {
+  let l = d.root.children.filter(c => c.side === 'left').length;
+  let r = d.root.children.filter(c => c.side === 'right').length;
+  for (const c of d.root.children) if (!c.side) {
     if (r <= l) { c.side = 'right'; r++; } else { c.side = 'left'; l++; }
   }
 }
 
-function layout() {
-  assignSides();
-  boxes = new Map();
-  const size = (n, depth, color, parent, side) => {
-    const st = styleFor(depth);
-    const lines = wrap(n.text, st);
-    measureCtx.font = `${st.weight} ${st.size}px ${FONT}`;
-    const w = Math.max(44, ...lines.map(t => measureCtx.measureText(t).width)) + st.px * 2 + (n.note ? 12 : 0);
-    const lh = Math.round(st.size * 1.35);
-    const b = { node: n, depth, parent, side, color, st, lines, lh, w: Math.ceil(w), h: lines.length * lh + st.py * 2, x: 0, y: 0, tree: 0 };
-    boxes.set(n.id, b);
-    if (!n.collapsed || depth === 0) {
-      n.children.forEach((c, i) => {
-        const col = c.color || (depth === 0 ? COLORS[i % COLORS.length] : color);
-        size(c, depth + 1, col, n, depth === 0 ? c.side : side);
-      });
-    }
-    const kids = depth === 0 || n.collapsed ? [] : n.children;
-    b.tree = Math.max(b.h, stack(kids));
+function layout(d, showAll = false) {
+  const kind = d.template;
+  if (kind === 'mind') assignSides(d);
+  const gap = { compact: 0.6, normal: 1, wide: 1.7 }[d.map.spacing];
+  const HGAP = Math.round((kind === 'brace' ? 66 : 56) * gap), VGAP = Math.round(14 * gap);
+  const pal = PALETTES[d.map.palette];
+  const out = new Map();
+  const open = (n, depth) => showAll || depth === 0 || !n.collapsed;
+  const size = (n, depth, color, parent, side, index) => {
+    const st = styleFor(d, n, depth);
+    const lines = wrap(n.text, st.font);
+    measureCtx.font = st.font;
+    const tw = Math.max(24, ...lines.map(t => measureCtx.measureText(t).width));
+    const lh = Math.round(st.size * 1.35), th = lines.length * lh;
+    let w = Math.max(44, tw) + st.px * 2 + (n.note ? 12 : 0), h = th + st.py * 2;
+    if (st.shape === 'ellipse') { w = tw * 1.42 + st.px + (n.note ? 12 : 0); h = th * 1.42 + st.py; }
+    if (depth === 1) color = d.map.rainbow ? pal.colors[(n.slot ?? index) % pal.colors.length] : pal.colors[0];
+    if (depth === 0) color = pal.root;
+    color = n.color || color;
+    const b = { node: n, depth, parent, side, color, st, lines, lh, tw, w: Math.ceil(w), h: Math.ceil(h), x: 0, y: 0, tree: 0, open: open(n, depth) };
+    out.set(n.id, b);
+    if (b.open) n.children.forEach((c, i) => {
+      const childSide = kind === 'org' ? 'down' : kind !== 'mind' ? 'right' : depth === 0 ? c.side : side;
+      size(c, depth + 1, depth === 0 ? null : color, n, childSide, i);
+    });
+    if (kind === 'org') b.tree = Math.max(b.w, span(b.open ? n.children : [], HGAP / 2));
+    else b.tree = Math.max(b.h, kind === 'mind' && depth === 0 ? 0 : span(b.open ? n.children : [], VGAP));
     return b;
   };
-  const stack = kids => kids.reduce((s, c) => s + boxes.get(c.id).tree, 0) + Math.max(0, kids.length - 1) * VGAP;
-  const root = size(doc.root, 0, doc.root.color || null, null, null);
+  const span = (kids, g) => kids.reduce((s, c) => s + out.get(c.id).tree, 0) + Math.max(0, kids.length - 1) * g;
+  const root = size(d.root, 0, null, null, null, 0);
   root.x = -root.w / 2; root.y = -root.h / 2;
   const place = (kids, from, side) => {
-    let y = from.y + from.h / 2 - stack(kids) / 2;
+    if (side === 'down') {
+      let x = from.x + from.w / 2 - span(kids, HGAP / 2) / 2;
+      for (const c of kids) {
+        const b = out.get(c.id);
+        b.x = x + (b.tree - b.w) / 2;
+        b.y = from.y + from.h + Math.round(48 * gap);
+        x += b.tree + HGAP / 2;
+        if (b.open) place(c.children, b, side);
+      }
+      return;
+    }
+    let y = from.y + from.h / 2 - span(kids, VGAP) / 2;
     for (const c of kids) {
-      const b = boxes.get(c.id);
+      const b = out.get(c.id);
       b.x = side === 'right' ? from.x + from.w + HGAP : from.x - HGAP - b.w;
       b.y = y + (b.tree - b.h) / 2;
       y += b.tree + VGAP;
-      if (!c.collapsed) place(c.children, b, side);
+      if (b.open) place(c.children, b, side);
     }
   };
-  for (const side of ['right', 'left']) place(doc.root.children.filter(c => c.side === side), root, side);
+  if (kind === 'mind') for (const side of ['right', 'left']) place(d.root.children.filter(c => c.side === side), root, side);
+  else place(d.root.children, root, kind === 'org' ? 'down' : 'right');
+  return out;
 }
 
 /* ---------- Dessin ---------- */
@@ -260,124 +638,208 @@ function el(tag, attrs, parent) {
 const theme = () => {
   const s = getComputedStyle(document.documentElement);
   const v = n => s.getPropertyValue(n).trim();
-  return { bg: v('--bg'), panel: v('--panel'), ink: v('--ink'), soft: v('--soft'), accent: v('--accent') };
+  return { bg: v('--bg'), panel: v('--panel'), ink: v('--ink'), soft: v('--soft'), accent: v('--accent'), mark: v('--mark') };
 };
+const contrast = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1f2330' : '#ffffff';
+};
+const expand = c => /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(x => x + x).join('') : c;
+function looks(d, b, t) {
+  const s = b.node.style, bare = b.st.shape === 'none' || b.st.shape === 'underline';
+  const page = d.map.background || expand(t.bg);
+  const fill = s.fill || (bare ? null : b.depth === 0 ? b.color : t.panel);
+  const text = s.textColor || contrast(fill ? expand(fill) : page);
+  const stroke = s.border || b.color;
+  const width = s.borderWidth ?? (b.depth === 0 ? (s.border ? 3 : 0) : b.depth === 1 ? 2.5 : 1.5);
+  return { fill, text: !s.textColor && fill === t.panel ? t.ink : text, stroke, width };
+}
 
-function paint(g, forExport) {
+function linkPath(d, p, b) {
+  const kind = d.template;
+  const style = d.map.line === 'auto' ? (kind === 'org' ? 'smooth' : 'curve') : d.map.line;
+  const down = b.side === 'down', right = b.side === 'right';
+  const under = o => o.st.shape === 'underline';
+  const x1 = down ? p.x + p.w / 2 : right ? p.x + p.w : p.x;
+  const y1 = down ? p.y + p.h : under(p) ? p.y + p.h : p.y + p.h / 2;
+  const x2 = down ? b.x + b.w / 2 : right ? b.x : b.x + b.w;
+  const y2 = down ? b.y : under(b) ? b.y + b.h : b.y + b.h / 2;
+  if (style === 'straight') return `M${x1} ${y1}L${x2} ${y2}`;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  if (style === 'curve') return down ? `M${x1} ${y1}C${x1} ${my} ${x2} ${my} ${x2} ${y2}` : `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`;
+  if (style === 'elbow') return down ? `M${x1} ${y1}V${my}H${x2}V${y2}` : `M${x1} ${y1}H${mx}V${y2}H${x2}`;
+  const r = Math.min(10, Math.abs(down ? x2 - x1 : y2 - y1) / 2, Math.abs(down ? y2 - y1 : x2 - x1) / 2);
+  const sx = Math.sign(x2 - x1), sy = Math.sign(y2 - y1);
+  return down
+    ? `M${x1} ${y1}V${my - r * sy}Q${x1} ${my} ${x1 + r * sx} ${my}H${x2 - r * sx}Q${x2} ${my} ${x2} ${my + r * sy}V${y2}`
+    : `M${x1} ${y1}H${mx - r * sx}Q${mx} ${y1} ${mx} ${y1 + r * sy}V${y2 - r * sy}Q${mx} ${y2} ${mx + r * sx} ${y2}H${x2}`;
+}
+function bracePath(p, kids) {
+  const first = kids[0], last = kids[kids.length - 1];
+  const x0 = p.x + p.w + 10, x1 = first.x - 10, xm = (x0 + x1) / 2;
+  const top = first.y + 2, bottom = last.y + last.h - 2, r = Math.min(12, (bottom - top) / 4);
+  const mid = Math.max(top + 2 * r, Math.min(bottom - 2 * r, p.y + p.h / 2));
+  return `M${x1} ${top}Q${xm} ${top} ${xm} ${top + r}V${mid - r}Q${xm} ${mid} ${x0} ${mid}Q${xm} ${mid} ${xm} ${mid + r}V${bottom - r}Q${xm} ${bottom} ${x1} ${bottom}`;
+}
+
+function shape(b, attrs, parent, pad = 0) {
+  const x = b.x - pad, y = b.y - pad, w = b.w + pad * 2, h = b.h + pad * 2;
+  if (b.st.shape === 'ellipse') return el('ellipse', { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, ...attrs }, parent);
+  const rx = b.st.shape === 'rect' ? 0 : b.st.shape === 'pill' ? h / 2 : 11 + pad;
+  return el('rect', { x, y, width: w, height: h, rx, ...attrs }, parent);
+}
+
+/* Dessine une carte déjà mise en page ; `opts.sel`, `opts.query` et `opts.focus` ne servent qu'à l'écran. */
+function paint(g, d, map, opts = {}) {
   const t = theme();
-  for (const b of boxes.values()) {
-    if (!b.parent) continue;
-    const p = boxes.get(b.parent.id);
-    const right = b.side === 'right';
-    const x1 = right ? p.x + p.w : p.x, y1 = p.y + p.h / 2;
-    const x2 = right ? b.x : b.x + b.w, y2 = b.y + b.h / 2;
-    const mx = (x1 + x2) / 2;
-    el('path', { d: `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`, fill: 'none', stroke: b.color, 'stroke-width': b.depth === 1 ? 3 : 2, 'stroke-linecap': 'round' }, g);
+  const thick = { thin: 0.6, normal: 1, thick: 1.9 }[d.map.width];
+  const dim = id => opts.focus && !opts.focus.has(id);
+  const line = (path, color, width, faded) => el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': width * thick, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...(faded ? { opacity: 0.12 } : {}) }, g);
+  if (d.template === 'brace') {
+    for (const p of map.values()) {
+      const kids = p.open ? p.node.children.map(c => map.get(c.id)) : [];
+      if (kids.length) line(bracePath(p, kids), p.color, 2.2, dim(kids[0].node.id) && dim(p.node.id));
+    }
+  } else for (const b of map.values()) {
+    if (b.parent) line(linkPath(d, map.get(b.parent.id), b), b.color, b.depth === 1 ? 3 : 2, dim(b.node.id));
   }
-  for (const b of boxes.values()) {
-    const n = b.node, sel = !forExport && n.id === selected;
-    const hit = !forExport && query && (n.text + ' ' + n.note).toLowerCase().includes(query);
+  for (const b of map.values()) {
+    const n = b.node, st = b.st, look = looks(d, b, t);
+    const hit = opts.query && (n.text + ' ' + n.note).toLowerCase().includes(opts.query);
     const ng = el('g', { class: 'node', 'data-id': n.id }, g);
-    if (!forExport && query && !hit) ng.setAttribute('opacity', '0.3');
-    const rootFill = b.color || t.accent;
-    if (sel) el('rect', { x: b.x - 5, y: b.y - 5, width: b.w + 10, height: b.h + 10, rx: 15, fill: 'none', stroke: t.accent, 'stroke-width': 2.5 }, ng);
-    el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 11, fill: b.depth === 0 ? rootFill : t.panel, stroke: b.depth === 0 ? rootFill : b.color, 'stroke-width': hit ? 4 : b.depth === 1 ? 2.5 : 1.5 }, ng);
-    const text = el('text', { 'text-anchor': 'middle', 'font-family': FONT, 'font-size': b.st.size, 'font-weight': b.st.weight, fill: b.depth === 0 ? '#ffffff' : t.ink }, ng);
-    b.lines.forEach((line, i) => {
-      el('tspan', { x: b.x + (b.w - (n.note ? 12 : 0)) / 2, y: b.y + b.st.py + i * b.lh + b.st.size }, text).textContent = line;
-    });
+    if ((opts.query && !hit) || dim(n.id)) ng.setAttribute('opacity', dim(n.id) ? '0.15' : '0.3');
+    if (opts.sel === n.id) {
+      const halo = look.fill && st.shape !== 'underline' && st.shape !== 'none'
+        ? { fill: t.mark, stroke: '#c79500', 'stroke-width': 1.5 } : { fill: 'none', stroke: t.accent, 'stroke-width': 2.5 };
+      shape(b, { class: 'halo', ...halo }, ng, 6);
+    }
+    el('rect', { class: 'hit', x: b.x, y: b.y, width: b.w, height: b.h, fill: 'transparent' }, ng);
+    if (st.shape === 'underline') {
+      if (look.fill) el('rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: look.fill }, ng);
+      el('line', { x1: b.x, y1: b.y + b.h, x2: b.x + b.w, y2: b.y + b.h, stroke: look.stroke, 'stroke-width': Math.max(look.width, 2), 'stroke-linecap': 'round' }, ng);
+    } else if (st.shape !== 'none') {
+      shape(b, { fill: look.fill, stroke: look.width ? look.stroke : 'none', 'stroke-width': look.width }, ng);
+    } else if (look.fill) shape(b, { fill: look.fill }, ng);
+    if (hit) shape(b, { fill: 'none', stroke: t.accent, 'stroke-width': 3, 'stroke-dasharray': '6 4' }, ng, 4);
+    const noteW = n.note ? 12 : 0;
+    const inner = st.shape === 'ellipse' ? Math.min(b.tw, b.w - st.px) : b.w - noteW - st.px * 2;
+    const left = b.x + (b.w - noteW - inner) / 2;
+    const tx = st.align === 'left' ? left : st.align === 'right' ? left + inner : left + inner / 2;
+    const text = el('text', { 'text-anchor': { left: 'start', center: 'middle', right: 'end' }[st.align], 'font-family': st.family, 'font-size': st.size, 'font-weight': st.weight, 'font-style': st.italic ? 'italic' : 'normal', fill: look.text }, ng);
+    const top = b.y + (b.h - b.lines.length * b.lh) / 2;
+    b.lines.forEach((l, i) => { el('tspan', { x: tx, y: top + i * b.lh + st.size }, text).textContent = l; });
     if (n.note) {
-      el('circle', { cx: b.x + b.w - 10, cy: b.y + 10, r: 3.5, fill: b.depth === 0 ? '#ffffff' : b.color }, ng);
+      el('circle', { cx: b.x + b.w - (st.shape === 'ellipse' || st.shape === 'pill' ? 14 : 10), cy: st.shape === 'ellipse' ? b.y + b.h / 2 : b.y + 10, r: 3.5, fill: look.text }, ng);
       el('title', {}, ng).textContent = n.note;
     }
-    if (n.collapsed && n.children.length && b.depth > 0) {
-      const cx = b.side === 'right' ? b.x + b.w + 14 : b.x - 14, cy = b.y + b.h / 2;
+    if (!b.open && n.children.length) {
+      const down = b.side === 'down';
+      const cx = down ? b.x + b.w / 2 : b.side === 'right' ? b.x + b.w + 14 : b.x - 14;
+      const cy = down ? b.y + b.h + 14 : b.y + b.h / 2;
       const badge = el('g', { 'data-fold': n.id }, ng);
       el('circle', { cx, cy, r: 11, fill: b.color }, badge);
-      el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-family': FONT, 'font-size': 11, 'font-weight': 700, fill: '#ffffff' }, badge).textContent = countAll(n) - 1;
+      el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-family': st.family, 'font-size': 11, 'font-weight': 700, fill: contrast(b.color) }, badge).textContent = countAll(n) - 1;
     }
   }
 }
 
-const applyView = () => $('view').setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+const applyView = () => {
+  $('view').setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+  $('zoom').textContent = Math.round(view.k * 100) + ' %';
+};
 
 function render() {
+  if (!doc) return;
   if (!find(selected)) selected = doc.root.id;
-  layout();
+  boxes = layout(doc, !!show);
   if (!boxes.has(selected)) selected = doc.root.id;
   const g = $('view');
   g.textContent = '';
-  paint(g, false);
+  paint(g, doc, boxes, show ? { focus: show.slides[show.i].focus } : { sel: selected, query });
+  $('map').style.backgroundColor = doc.map.background || '';
+  $('map').classList.toggle('dots', prefs.dots && !doc.map.background);
   applyView();
-  const { node } = find(selected);
-  const isRoot = node === doc.root;
+  const { node, depth } = find(selected);
+  const isRoot = depth === 0;
   $('bSibling').disabled = isRoot;
   $('bDelete').disabled = isRoot;
   $('bFold').disabled = isRoot || !node.children.length;
-  $('bFold').textContent = node.collapsed ? 'Déplier' : 'Replier';
+  $('bFold').querySelector('span').textContent = node.collapsed ? 'Déplier' : 'Replier';
   $('bUndo').disabled = !undoStack.length;
   $('bRedo').disabled = !redoStack.length;
-  $('side').hidden = false;
-  if (document.activeElement !== $('note')) $('note').value = node.note;
-  [...$('colors').children].forEach(btn => btn.setAttribute('aria-pressed', String((btn.dataset.color || null) === node.color)));
-  const name = filePath ? filePath.split(/[\\/]/).pop() : 'Carte non enregistrée';
-  $('status').textContent = name + (dirty && filePath ? ' · modifiée' : '');
+  syncPanel();
+  const e = entry();
+  const name = e && e.path ? e.path.split(/[\\/]/).pop() : '';
+  $('status').textContent = !name ? 'Pas encore enregistrée dans un fichier' : e.dirty ? `${name} : changements à enregistrer` : `${name} : enregistrée`;
+  $('docName').textContent = doc.root.text.split('\n')[0] || 'Sans titre';
   const total = countAll(doc.root);
   $('count').textContent = total + (total > 1 ? ' idées' : ' idée');
   document.title = `${doc.root.text.split('\n')[0] || 'Sans titre'} — Mes Idées`;
 }
 
-function bounds() {
+function bounds(map, ids) {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
-  for (const o of boxes.values()) {
-    a = Math.min(a, o.x - 30); b = Math.min(b, o.y - 10);
-    c = Math.max(c, o.x + o.w + 30); d = Math.max(d, o.y + o.h + 10);
+  for (const o of map.values()) {
+    if (ids && !ids.has(o.node.id)) continue;
+    a = Math.min(a, o.x - 30); b = Math.min(b, o.y - 12);
+    c = Math.max(c, o.x + o.w + 30); d = Math.max(d, o.y + o.h + 28);
   }
   return { x: a, y: b, w: c - a, h: d - b };
 }
-function fit() {
-  const r = $('map').getBoundingClientRect(), bb = bounds();
-  const room = r.width > 640 ? 260 : 0;
-  view.k = Math.max(0.15, Math.min(1.2, (r.width - room - 40) / bb.w, (r.height - 40) / bb.h));
-  view.x = (r.width - room) / 2 - (bb.x + bb.w / 2) * view.k;
-  view.y = r.height / 2 - (bb.y + bb.h / 2) * view.k;
+function viewFor(bb, maxK) {
+  const r = $('map').getBoundingClientRect(), foot = show ? 70 : 84;
+  const k = Math.max(0.1, Math.min(maxK, (r.width - 48) / bb.w, (r.height - foot - 40) / bb.h));
+  return { k, x: r.width / 2 - (bb.x + bb.w / 2) * k, y: (r.height - foot) / 2 + (show ? 0 : 16) - (bb.y + bb.h / 2) * k };
+}
+function fit() { view = viewFor(bounds(boxes), 1.2); applyView(); placeEditor(); }
+function openingView() {
+  if (prefs.zoom === 'fit') return fit();
+  const r = $('map').getBoundingClientRect(), root = boxes.get(doc.root.id), k = Number(prefs.zoom);
+  view = { k, x: r.width / 2, y: doc.template === 'org' ? 60 - root.y * k : r.height / 2 };
+  if (doc.template === 'logic' || doc.template === 'brace') view.x = 40 - root.x * k;
   applyView();
 }
 function reveal(id) {
   const b = boxes.get(id), r = $('map').getBoundingClientRect();
   if (!b) return;
-  const room = r.width > 640 ? 264 : 0;
   const left = b.x * view.k + view.x, top = b.y * view.k + view.y;
   const right = left + b.w * view.k, bottom = top + b.h * view.k;
-  if (right > r.width - room - 16) view.x -= right - (r.width - room - 16);
+  if (right > r.width - 16) view.x -= right - (r.width - 16);
   if (left < 16) view.x += 16 - left;
-  if (bottom > r.height - 16) view.y -= bottom - (r.height - 16);
-  if (top < 16) view.y += 16 - top;
+  if (bottom > r.height - 90) view.y -= bottom - (r.height - 90);
+  if (top < 56) view.y += 56 - top;
   applyView();
 }
 
-/* ---------- Actions ---------- */
+/* ---------- Actions sur les idées ---------- */
 function select(id) { selected = id; render(); reveal(id); }
 
 function add(asSibling) {
   commit();
   const { node, parent } = find(selected);
   if (asSibling && !parent) return;
+  if (countAll(doc.root) >= MAX_NODES) return flash('La carte a atteint sa taille maximale.');
   const before = snapshot();
   const target = asSibling ? parent : node;
   const child = make('');
-  if (target === doc.root && asSibling) child.side = node.side;
+  // Une nouvelle idée reprend le style de sa voisine.
+  const model = asSibling ? node : target.children[target.children.length - 1];
+  if (model) child.style = { ...model.style };
+  if (target === doc.root) {
+    child.slot = target.children.reduce((m, c, i) => Math.max(m, c.slot ?? i), -1) + 1;
+    if (asSibling) child.side = node.side;
+  }
   if (asSibling) target.children.splice(target.children.indexOf(node) + 1, 0, child);
   else { target.collapsed = false; target.children.push(child); }
-  // La couleur d'une branche principale reste fixe, même si on la réordonne.
-  if (target === doc.root) child.color = COLORS[(doc.root.children.length - 1) % COLORS.length];
   selected = child.id;
   render(); reveal(child.id);
   startEdit(child.id, { before, isNew: true });
 }
-function remove() {
+async function remove() {
+  commit();
   const { node, parent } = find(selected);
   if (!parent) return;
+  if (prefs.confirmDelete && node.children.length && !await confirmBox('Supprimer la branche ?', `Cette idée et ses ${countAll(node) - 1} sous-idée(s) seront supprimées.`)) return;
   remember();
   const i = parent.children.indexOf(node);
   parent.children.splice(i, 1);
@@ -385,6 +847,7 @@ function remove() {
   changed();
 }
 function fold(id = selected) {
+  commit();
   const { node, parent } = find(id);
   if (!parent || !node.children.length) return;
   remember();
@@ -396,27 +859,30 @@ function reorder(step) {
   const { node, parent } = find(selected);
   if (!parent) return;
   const list = parent.children;
-  const peers = parent === doc.root ? list.filter(c => c.side === node.side) : list;
+  const peers = parent === doc.root && doc.template === 'mind' ? list.filter(c => c.side === node.side) : list;
   const other = peers[peers.indexOf(node) + step];
   if (!other) return;
   remember();
+  list.forEach((c, i) => { if (parent === doc.root) c.slot ??= i; });
   const i = list.indexOf(node), j = list.indexOf(other);
   [list[i], list[j]] = [list[j], list[i]];
   changed();
 }
 function navigate(key) {
-  const b = boxes.get(selected), n = b.node;
-  if (key === 'ArrowUp' || key === 'ArrowDown') {
-    const same = [...boxes.values()].filter(o => o.depth === b.depth && o.side === b.side).sort((p, q) => p.y - q.y);
-    const o = same[same.indexOf(b) + (key === 'ArrowUp' ? -1 : 1)];
+  const b = boxes.get(selected), n = b.node, org = doc.template === 'org';
+  const [prev, next] = org ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
+  if (key === prev || key === next) {
+    const same = [...boxes.values()].filter(o => o.depth === b.depth && o.side === b.side).sort((p, q) => org ? p.x - q.x : p.y - q.y);
+    const o = same[same.indexOf(b) + (key === prev ? -1 : 1)];
     if (o) select(o.node.id);
     return;
   }
-  const dir = key === 'ArrowRight' ? 'right' : 'left';
-  if (b.depth === 0) { const c = n.children.find(c => c.side === dir); if (c) select(c.id); }
-  else if (b.side === dir) {
-    if (n.collapsed) fold(); else if (n.children.length) select(n.children[0].id);
-  } else select(b.parent.id);
+  const dir = org ? (key === 'ArrowDown' ? 'down' : 'up') : key === 'ArrowRight' ? 'right' : 'left';
+  const into = () => { if (n.collapsed) fold(); else if (n.children.length) select(n.children[0].id); };
+  if (org) { if (dir === 'down') into(); else if (b.parent) select(b.parent.id); }
+  else if (b.depth === 0) { const c = n.children.find(c => doc.template !== 'mind' ? dir === 'right' : c.side === dir); if (c) select(c.id); }
+  else if (b.side === dir) into();
+  else select(b.parent.id);
 }
 
 /* ---------- Édition du texte ---------- */
@@ -425,9 +891,11 @@ function startEdit(id, opts = {}) {
   const b = boxes.get(id), ed = $('editor');
   editing = { id, before: opts.before || snapshot(), isNew: !!opts.isNew, old: b.node.text };
   ed.value = b.node.text;
+  ed.spellcheck = prefs.spellcheck;
   ed.style.display = 'block';
-  ed.style.font = `${b.st.weight} ${b.st.size}px ${FONT}`;
+  ed.style.font = b.st.font;
   ed.style.lineHeight = b.lh + 'px';
+  ed.style.textAlign = b.st.align;
   placeEditor();
   ed.focus(); ed.select();
 }
@@ -440,7 +908,7 @@ function placeEditor() {
   ed.style.padding = `${b.st.py - 2}px 6px`;
   ed.style.height = 'auto';
   ed.style.height = Math.max(b.h, ed.scrollHeight + 4) + 'px';
-  const x = b.side === 'left' ? b.x + b.w - w : b.depth === 0 ? b.x + (b.w - w) / 2 : b.x;
+  const x = b.side === 'left' ? b.x + b.w - w : b.side === 'right' ? b.x : b.x + (b.w - w) / 2;
   ed.style.transform = `translate(${x * view.k + view.x}px, ${b.y * view.k + view.y}px) scale(${view.k})`;
 }
 function commit(cancel) {
@@ -455,8 +923,9 @@ function commit(cancel) {
   const { node, parent } = found;
   if (isNew && (cancel || !value)) {
     parent.children.splice(parent.children.indexOf(node), 1);
-    selected = JSON.parse(before).selected;
-    doc = JSON.parse(before).doc;
+    const back = JSON.parse(before);
+    doc = back.doc; selected = back.selected;
+    entry().doc = doc;
     render(); return;
   }
   if (cancel || !value || (!isNew && value === old)) { render(); return; }
@@ -465,6 +934,160 @@ function commit(cancel) {
   changed();
 }
 
+/* ---------- Panneau de style ---------- */
+function setStyle(key, value) {
+  commit();
+  const { node } = find(selected);
+  if ((node.style[key] ?? null) === value) return;
+  remember();
+  if (value === null) delete node.style[key]; else node.style[key] = value;
+  changed();
+}
+function setMap(key, value) {
+  commit();
+  const old = key === 'template' ? doc.template : doc.map[key];
+  if (old === value) return;
+  remember();
+  if (key === 'template') doc.template = value; else doc.map[key] = value;
+  changed();
+  if (key === 'template' || key === 'spacing') fit();
+}
+function applyPalette(key) {
+  commit();
+  remember();
+  doc.map.palette = key;
+  doc.map.background = null;
+  const walk = n => { n.color = null; delete n.style.fill; delete n.style.border; delete n.style.textColor; n.children.forEach(walk); };
+  walk(doc.root);
+  changed();
+}
+function applyLevel() {
+  commit();
+  const { node, depth } = find(selected);
+  remember();
+  const walk = (n, d) => { if (d === depth) n.style = { ...node.style }; n.children.forEach(c => walk(c, d + 1)); };
+  walk(doc.root, 0);
+  changed();
+  flash('Style appliqué à tout le niveau.');
+}
+function option(select, value, label) {
+  const o = document.createElement('option');
+  o.value = value; o.textContent = label; select.appendChild(o);
+}
+function button(parent, label, onclick, cls) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label;
+  if (cls) b.className = cls;
+  b.onclick = onclick;
+  parent.appendChild(b);
+  return b;
+}
+function colorField(host, label, onchange) {
+  host.classList.add('color');
+  const input = document.createElement('input');
+  input.type = 'color'; input.setAttribute('aria-label', label);
+  input.addEventListener('change', () => onchange(input.value));
+  host.appendChild(input);
+  button(host, 'Auto', () => onchange(null));
+}
+function showColor(host, value, fallback) {
+  host.classList.toggle('unset', !value);
+  const input = host.querySelector('input');
+  if (document.activeElement !== input) input.value = value || fallback;
+  host.querySelector('button').setAttribute('aria-pressed', String(!value));
+}
+function buildPanel() {
+  const drawings = {
+    rounded: ['rect', { x: 2, y: 2, width: 24, height: 14, rx: 4 }], rect: ['rect', { x: 2, y: 2, width: 24, height: 14 }],
+    pill: ['rect', { x: 2, y: 2, width: 24, height: 14, rx: 7 }], ellipse: ['ellipse', { cx: 14, cy: 9, rx: 12, ry: 7.5 }],
+    underline: ['path', { d: 'M3 15h22' }], none: ['text', { x: 14, y: 13, 'text-anchor': 'middle' }]
+  };
+  for (const [k, label] of Object.entries(SHAPES)) {
+    const b = button($('shapes'), '', () => setStyle('shape', k === 'rounded' ? null : k));
+    b.dataset.shape = k; b.title = label; b.setAttribute('aria-label', label);
+    const [tag, attrs] = drawings[k];
+    const drawing = el(tag, attrs, el('svg', { viewBox: '0 0 28 18', 'aria-hidden': 'true' }, b));
+    if (k === 'none') drawing.textContent = 'Aa';
+  }
+  for (const host of $$('span[data-style]')) colorField(host, host.parentNode.firstChild.textContent.trim(), v => setStyle(host.dataset.style, v));
+  const numbers = { borderWidth: [BORDERS, v => v ? v + ' px' : 'Sans'], size: [SIZES, v => v + ' px'] };
+  for (const sel of $$('select[data-style]')) {
+    const [list, label] = numbers[sel.dataset.style];
+    option(sel, '', 'Auto');
+    list.forEach(v => option(sel, v, label(v)));
+    sel.onchange = () => { sel.blur(); setStyle(sel.dataset.style, sel.value === '' ? null : Number(sel.value)); };
+  }
+  $('sBold').onclick = () => setStyle('bold', !boxes.get(selected).node.style.bold && boxes.get(selected).st.weight === 400);
+  $('sItalic').onclick = () => setStyle('italic', !find(selected).node.style.italic);
+  for (const b of $$('[data-align]')) b.onclick = () => setStyle('align', b.dataset.align === 'center' ? null : b.dataset.align);
+  $('sLevel').onclick = applyLevel;
+  $('sReset').onclick = () => { commit(); const { node } = find(selected); remember(); node.style = {}; node.color = null; changed(); };
+  for (const sel of $$('select[data-map]')) {
+    for (const [k, label] of Object.entries(MAP_OPTIONS[sel.dataset.map])) option(sel, k, label);
+    sel.onchange = () => { sel.blur(); setMap(sel.dataset.map, sel.value); };
+  }
+  for (const [key, p] of Object.entries(PALETTES)) {
+    const b = button($('themes'), p.name, () => applyPalette(key));
+    b.dataset.palette = key;
+    const strip = document.createElement('span');
+    for (const c of [p.root, ...p.colors.slice(0, 5)]) { const i = document.createElement('i'); i.style.background = c; strip.appendChild(i); }
+    b.appendChild(strip);
+  }
+  $('rainbow').onchange = () => setMap('rainbow', $('rainbow').checked);
+  colorField($('bgColor'), 'Fond de la page', v => setMap('background', v));
+  for (const b of $$('[data-tab]')) b.onclick = () => { commit(); tab = b.dataset.tab; render(); };
+}
+let swatchKey = '';
+function syncPanel() {
+  const b = boxes.get(selected), n = b.node, s = n.style, t = theme(), look = looks(doc, b, t);
+  for (const x of $$('[data-tab]')) x.setAttribute('aria-pressed', String(x.dataset.tab === tab));
+  for (const x of $$('[data-page]')) x.hidden = x.dataset.page !== tab;
+  for (const x of $$('[data-shape]')) x.setAttribute('aria-pressed', String(x.dataset.shape === b.st.shape));
+  const pal = PALETTES[doc.map.palette];
+  if (swatchKey !== doc.map.palette) {
+    swatchKey = doc.map.palette;
+    $('colors').textContent = '';
+    for (const c of [null, ...new Set([...pal.colors, pal.root])]) {
+      const x = button($('colors'), '', () => { commit(); const { node } = find(selected); if (node.color === c) return; remember(); node.color = c; changed(); }, c ? 'swatch' : 'swatch auto');
+      x.dataset.color = c || '';
+      if (c) x.style.background = c;
+      x.setAttribute('aria-label', c ? 'Couleur ' + c : 'Couleur automatique');
+    }
+  }
+  for (const x of $('colors').children) x.setAttribute('aria-pressed', String((x.dataset.color || null) === n.color));
+  const shown = { fill: look.fill, border: look.stroke, textColor: look.text };
+  for (const host of $$('span[data-style]')) {
+    const v = shown[host.dataset.style];
+    showColor(host, s[host.dataset.style], isColor(expand(v || '')) ? expand(v) : '#ffffff');
+  }
+  for (const sel of $$('select[data-style]')) sel.value = s[sel.dataset.style] ?? '';
+  $('sBold').setAttribute('aria-pressed', String(b.st.weight > 400));
+  $('sItalic').setAttribute('aria-pressed', String(b.st.italic));
+  for (const x of $$('[data-align]')) x.setAttribute('aria-pressed', String(x.dataset.align === b.st.align));
+  for (const sel of $$('select[data-map]')) sel.value = sel.dataset.map === 'template' ? doc.template : doc.map[sel.dataset.map];
+  document.querySelector('select[data-map="line"]').disabled = doc.template === 'brace';
+  for (const x of $$('[data-palette]')) x.setAttribute('aria-pressed', String(x.dataset.palette === doc.map.palette));
+  $('rainbow').checked = doc.map.rainbow;
+  showColor($('bgColor'), doc.map.background, expand(t.bg));
+  $('note').spellcheck = prefs.spellcheck;
+  if (document.activeElement !== $('note')) $('note').value = n.note;
+}
+function togglePanel() {
+  commit();
+  const width = () => $('map').getBoundingClientRect().width, before = width();
+  prefs.panel = !prefs.panel;
+  applyPrefs(); autosave();
+  view.x += (width() - before) / 2; applyView(); // la carte reste au milieu
+}
+let noteBefore = null;
+$('note').addEventListener('focus', () => { commit(); noteBefore = snapshot(); });
+$('note').addEventListener('input', () => {
+  const { node } = find(selected);
+  if (noteBefore) { remember(noteBefore); noteBefore = null; }
+  node.note = $('note').value;
+  changed();
+});
+
 /* ---------- Souris et tactile ---------- */
 const map = $('map');
 const pointers = new Map();
@@ -472,18 +1095,21 @@ let drag = null, lastTap = { id: null, time: 0 }, pinch = 0;
 const toWorld = e => { const r = map.getBoundingClientRect(); return { x: (e.clientX - r.left - view.x) / view.k, y: (e.clientY - r.top - view.y) / view.k }; };
 
 function zoomAt(cx, cy, factor) {
-  const k = Math.max(0.15, Math.min(3, view.k * factor));
+  const k = Math.max(0.1, Math.min(3, view.k * factor));
   view.x = cx - (cx - view.x) * k / view.k;
   view.y = cy - (cy - view.y) * k / view.k;
   view.k = k; applyView(); placeEditor();
 }
+const zoomCenter = factor => { const r = map.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, factor); };
 map.addEventListener('wheel', e => {
   e.preventDefault();
+  if (show) return;
   const r = map.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
 }, { passive: false });
 
 map.addEventListener('pointerdown', e => {
+  if (show) { if (e.button === 0) step(1); return; }
   if (e.button > 1) return;
   e.preventDefault();
   commit();
@@ -518,20 +1144,22 @@ map.addEventListener('pointermove', e => {
 });
 
 function moveGhost(e) {
-  const p = toWorld(e), src = boxes.get(drag.id), t = theme();
-  document.querySelectorAll('.ghost').forEach(n => n.remove());
+  const p = toWorld(e), src = boxes.get(drag.id), t = theme(), org = doc.template === 'org';
+  $$('.ghost').forEach(n => n.remove());
   drag.drop = null;
+  const ghost = attrs => el('rect', { class: 'ghost', 'pointer-events': 'none', ...attrs }, $('view'));
   for (const b of boxes.values()) {
     if (contains(src.node, b.node.id)) continue;
     if (p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) continue;
-    const part = (p.y - b.y) / b.h;
+    const part = org ? (p.x - b.x) / b.w : (p.y - b.y) / b.h;
     const where = b.depth === 0 ? 'in' : part < 0.28 ? 'before' : part > 0.72 ? 'after' : 'in';
     drag.drop = { id: b.node.id, where, side: p.x < 0 ? 'left' : 'right' };
-    if (where === 'in') el('rect', { class: 'ghost', x: b.x - 6, y: b.y - 6, width: b.w + 12, height: b.h + 12, rx: 16, fill: 'none', stroke: t.accent, 'stroke-width': 3, 'stroke-dasharray': '7 5', 'pointer-events': 'none' }, $('view'));
-    else el('rect', { class: 'ghost', x: b.x, y: where === 'before' ? b.y - 9 : b.y + b.h + 5, width: b.w, height: 4, rx: 2, fill: t.accent, 'pointer-events': 'none' }, $('view'));
+    if (where === 'in') ghost({ x: b.x - 6, y: b.y - 6, width: b.w + 12, height: b.h + 12, rx: 16, fill: 'none', stroke: t.accent, 'stroke-width': 3, 'stroke-dasharray': '7 5' });
+    else if (org) ghost({ x: where === 'before' ? b.x - 8 : b.x + b.w + 4, y: b.y, width: 4, height: b.h, rx: 2, fill: t.accent });
+    else ghost({ x: b.x, y: where === 'before' ? b.y - 9 : b.y + b.h + 5, width: b.w, height: 4, rx: 2, fill: t.accent });
     break;
   }
-  el('rect', { class: 'ghost', x: p.x - src.w / 2, y: p.y - src.h / 2, width: src.w, height: src.h, rx: 11, fill: src.color, opacity: 0.35, 'pointer-events': 'none' }, $('view'));
+  ghost({ x: p.x - src.w / 2, y: p.y - src.h / 2, width: src.w, height: src.h, rx: 11, fill: src.color, opacity: 0.35 });
 }
 
 function moveNode(id, drop) {
@@ -539,11 +1167,16 @@ function moveNode(id, drop) {
   if (!from || !to || !from.parent || contains(from.node, drop.id)) return;
   remember();
   const node = from.node;
-  node.color = boxes.get(id).color;
+  const color = boxes.get(id).color;
+  doc.root.children.forEach((c, i) => c.slot ??= i);
   from.parent.children.splice(from.parent.children.indexOf(node), 1);
   const parent = drop.where === 'in' ? to.node : to.parent;
-  if (parent !== doc.root) { node.color = null; node.side = null; }
-  else node.side = drop.where === 'in' ? drop.side : to.node.side;
+  if (parent !== doc.root) { node.slot = null; node.side = null; if (from.parent === doc.root) node.color = null; }
+  else {
+    node.side = drop.where === 'in' ? drop.side : to.node.side;
+    // Une idée promue en branche principale garde sa couleur.
+    if (from.parent !== doc.root) { node.color = color; node.slot = doc.root.children.length; }
+  }
   if (drop.where === 'in') { parent.collapsed = false; parent.children.push(node); }
   else parent.children.splice(parent.children.indexOf(to.node) + (drop.where === 'after' ? 1 : 0), 0, node);
   selected = id;
@@ -557,7 +1190,7 @@ function release(e) {
   pinch = 0;
   const d = drag; drag = null;
   if (!d) return;
-  document.querySelectorAll('.ghost').forEach(n => n.remove());
+  $$('.ghost').forEach(n => n.remove());
   if (e.type === 'pointercancel') return;
   if (d.moved) { if (d.drop) moveNode(d.id, d.drop); lastTap.id = null; return; }
   if (!d.id) return;
@@ -568,47 +1201,144 @@ function release(e) {
 map.addEventListener('pointerup', release);
 map.addEventListener('pointercancel', release);
 
-/* ---------- Fichiers ---------- */
+/* ---------- Fichiers et cartes récentes ---------- */
 let flashTimer;
 function flash(msg) {
-  $('status').textContent = msg;
+  $('toast').textContent = msg;
+  $('toast').hidden = false;
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(render, 3500);
+  flashTimer = setTimeout(() => { $('toast').hidden = true; }, 3500);
 }
 function confirmBox(title, text) {
   return new Promise(resolve => {
     const d = $('ask');
     $('askTitle').textContent = title; $('askText').textContent = text;
-    d.returnValue = '';
-    $('askYes').onclick = () => d.close('yes');
-    $('askNo').onclick = () => d.close('');
-    d.onclose = () => resolve(d.returnValue === 'yes');
+    // La réponse est donnée tout de suite : l'événement « close » peut arriver en retard,
+    // après l'ouverture de la question suivante.
+    const done = answer => {
+      d.onclose = d.oncancel = null;
+      if (d.open) d.close();
+      resolve(answer);
+    };
+    $('askYes').onclick = () => done(true);
+    $('askNo').onclick = () => done(false);
+    d.oncancel = e => { e.preventDefault(); done(false); };
+    d.onclose = () => { if (!d.open) done(false); };
     d.showModal();
   });
 }
-const mayDiscard = async () => !dirty || confirmBox('Carte non enregistrée', 'Les changements non enregistrés dans un fichier seront perdus. Continuer ?');
+async function notice(text) {
+  if ($('home').hidden) return flash(text);
+  $('askNo').hidden = true;
+  await confirmBox('Information', text);
+  $('askNo').hidden = false;
+}
 const baseName = () => (doc.root.text.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 60) || 'ma-carte');
 
-function load(newDoc, path) {
-  doc = newDoc; filePath = path; dirty = false;
-  selected = doc.root.id; undoStack = []; redoStack = [];
-  render(); fit(); autosave();
+function openMapEntry(e) {
+  commit();
+  current = e.id; doc = e.doc; selected = doc.root.id;
+  undoStack = []; redoStack = []; query = ''; $('search').value = '';
+  showHome(false);
+  prune(); render(); openingView(); autosave();
 }
-async function newMap() { commit(); if (await mayDiscard()) { load(blank(), null); startEdit(selected); } }
+function showHome(on) {
+  $('home').hidden = !on;
+  $('main').inert = on;
+  if (on) $('bHome').setAttribute('aria-current', 'page'); else $('bHome').removeAttribute('aria-current');
+}
+function createMap(key) {
+  const title = $('idea').value.trim();
+  $('idea').value = '';
+  // Une carte dont l'idée a été écrite est gardée, même sans autre changement.
+  const e = { id: uid(), path: null, dirty: !!title, updated: Date.now(), doc: fromTemplate(key) };
+  if (title) e.doc.root.text = title;
+  entries.unshift(e);
+  openMapEntry(e);
+}
+async function loadFile(newDoc, path) {
+  let e = entries.find(x => x.path === path);
+  if (e && e.dirty && !await confirmBox('Recharger le fichier ?', 'Cette carte a des changements non enregistrés. Ils seront remplacés par le contenu du fichier.')) return openMapEntry(e);
+  if (!e) { e = { id: uid(), path }; entries.unshift(e); }
+  Object.assign(e, { doc: newDoc, dirty: false, updated: Date.now() });
+  openMapEntry(e);
+}
+async function openEntry(e) {
+  // Sur ordinateur, une carte sans changement est relue depuis son fichier.
+  if (desktop && e.path && !e.dirty) {
+    try { const content = await desktop.read(e.path); if (content) e.doc = clean(JSON.parse(content)); } catch {}
+  }
+  openMapEntry(e);
+}
+async function forget(e) {
+  if (e.dirty && !await confirmBox('Retirer cette carte ?', 'Elle a des changements non enregistrés dans un fichier : ils seront perdus.')) return;
+  entries = entries.filter(x => x !== e);
+  if (current === e.id) { current = null; doc = null; }
+  renderHome(); autosave();
+}
+function thumbnail(d, host) {
+  const svg = el('svg', { 'aria-hidden': 'true' }, null);
+  const m = layout(d), bb = bounds(m);
+  svg.setAttribute('viewBox', `${bb.x} ${bb.y} ${bb.w} ${bb.h}`);
+  if (d.map.background) svg.style.background = d.map.background;
+  paint(svg, d, m);
+  host.appendChild(svg);
+}
+function card(host, d, title, lines, onclick) {
+  const c = document.createElement('div');
+  c.className = 'card';
+  const b = button(c, '', onclick, 'open');
+  thumbnail(d, b);
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.appendChild(document.createElement('b')).textContent = title;
+  for (const l of lines) label.appendChild(document.createElement('small')).textContent = l;
+  b.appendChild(label);
+  host.appendChild(c);
+  return c;
+}
+function renderHome() {
+  $('templates').textContent = ''; $('recents').textContent = '';
+  for (const [key, t] of Object.entries(TEMPLATES)) card($('templates'), fromTemplate(key), t.name, [t.hint], () => createMap(key)).dataset.template = key;
+  const list = entries.filter(e => e.dirty || e.path).sort((a, b) => b.updated - a.updated);
+  for (const e of list) {
+    const when = new Date(e.updated).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const file = !e.path ? 'Pas de fichier' : e.dirty ? 'Changements à enregistrer' : e.path.split(/[\\/]/).pop();
+    const c = card($('recents'), e.doc, e.doc.root.text.split('\n')[0] || 'Sans titre', [file, `Modifiée le ${when}`], () => openEntry(e));
+    const del = button(c, '', () => forget(e), 'del');
+    del.setAttribute('aria-label', 'Retirer de la liste'); del.title = 'Retirer de la liste';
+    el('use', { href: '#i-close' }, el('svg', { class: 'icon' }, del));
+  }
+  $('empty').hidden = !!list.length;
+  $('hBack').hidden = !doc;
+}
+function goHome() { commit(); renderHome(); showHome(true); }
+
 async function openMap() {
   commit();
-  if (!await mayDiscard()) return;
   if (!desktop) { $('file').click(); return; }
-  try { const r = await desktop.open(); if (r) load(clean(JSON.parse(r.content)), r.path); }
-  catch (err) { flash('Ouverture impossible : ' + err.message); }
+  try { const r = await desktop.open(); if (r) await loadFile(clean(JSON.parse(r.content)), r.path); }
+  catch (err) { notice('Ouverture impossible : ' + err.message); }
 }
 $('file').addEventListener('change', async () => {
   const f = $('file').files[0];
   $('file').value = '';
   if (!f) return;
-  try { load(clean(JSON.parse(await f.text())), f.name); }
-  catch (err) { flash('Ouverture impossible : ' + err.message); }
+  try { await loadFile(clean(JSON.parse(await f.text())), f.name); }
+  catch (err) { notice('Ouverture impossible : ' + err.message); }
 });
+
+async function openPending() {
+  const files = await desktop.takePending();
+  for (const f of files) {
+    stopShow(); commit();
+    for (const d of $$('dialog[open]')) if (d.id !== 'ask') d.close();
+    try {
+      if (f.error) throw new Error(f.error);
+      await loadFile(clean(JSON.parse(f.content)), f.path);
+    } catch (err) { await notice('Ouverture impossible : ' + err.message); }
+  }
+}
 
 function download(name, blob) {
   const a = document.createElement('a');
@@ -618,17 +1348,18 @@ function download(name, blob) {
 }
 async function saveMap(saveAs) {
   commit();
+  const e = entry();
+  if (!e) return;
   const content = JSON.stringify(doc, null, 2);
   try {
+    let path = baseName() + '.idees';
     if (desktop) {
-      const path = await desktop.save({ content, path: saveAs ? null : filePath, name: baseName() + '.idees' });
+      path = await desktop.save({ content, path: saveAs ? null : e.path, name: path });
       if (!path) return;
-      filePath = path;
-    } else {
-      filePath = baseName() + '.idees';
-      download(filePath, new Blob([content], { type: 'application/json' }));
-    }
-    dirty = false; autosave(); flash('Carte enregistrée.');
+    } else download(path, new Blob([content], { type: 'application/json' }));
+    entries = entries.filter(x => x === e || x.path !== path || x.dirty);
+    Object.assign(e, { path, dirty: false, updated: Date.now() });
+    autosave(); flash('Carte enregistrée.');
   } catch (err) { flash('Enregistrement impossible : ' + err.message); }
 }
 async function exportFile(ext, blob) {
@@ -640,10 +1371,10 @@ async function exportFile(ext, blob) {
   } catch (err) { flash('Export impossible : ' + err.message); }
 }
 function buildSvg() {
-  const bb = bounds();
+  const m = layout(doc), bb = bounds(m);
   const svg = el('svg', { xmlns: NS, width: Math.ceil(bb.w + 40), height: Math.ceil(bb.h + 40), viewBox: `${bb.x - 20} ${bb.y - 20} ${bb.w + 40} ${bb.h + 40}` });
-  el('rect', { x: bb.x - 20, y: bb.y - 20, width: bb.w + 40, height: bb.h + 40, fill: theme().bg }, svg);
-  paint(svg, true);
+  el('rect', { x: bb.x - 20, y: bb.y - 20, width: bb.w + 40, height: bb.h + 40, fill: doc.map.background || theme().bg }, svg);
+  paint(svg, doc, m);
   return { text: new XMLSerializer().serializeToString(svg), w: bb.w + 40, h: bb.h + 40 };
 }
 function pngBlob() {
@@ -672,42 +1403,191 @@ function outline() {
   walk(doc.root, 0);
   return out.join('\n') + '\n';
 }
-
-/* ---------- Interface ---------- */
-function setTheme(t) {
-  document.documentElement.dataset.theme = t;
-  try { localStorage.setItem('mesidees.theme', t); } catch {}
-}
-[null, ...COLORS].forEach(c => {
-  const b = document.createElement('button');
-  b.dataset.color = c || '';
-  b.style.background = c || 'linear-gradient(135deg,#fff 45%,#999 46%,#999 54%,#fff 55%)';
-  b.title = c ? 'Couleur ' + c : 'Couleur automatique';
-  b.setAttribute('aria-label', b.title);
-  b.onclick = () => { commit(); const { node } = find(selected); if (node.color === c) return; remember(); node.color = c; changed(); };
-  $('colors').appendChild(b);
-});
-let noteBefore = null;
-$('note').addEventListener('focus', () => { commit(); noteBefore = snapshot(); });
-$('note').addEventListener('input', () => {
-  const { node } = find(selected);
-  if (noteBefore) { remember(noteBefore); noteBefore = null; }
-  node.note = $('note').value;
-  changed();
-});
-
-const actions = {
-  bNew: newMap, bOpen: openMap, bSave: () => saveMap(false),
-  bChild: () => add(false), bSibling: () => add(true), bFold: () => { commit(); fold(); }, bDelete: () => { commit(); remove(); },
-  bUndo: () => { commit(); restore(undoStack, redoStack); }, bRedo: () => { commit(); restore(redoStack, undoStack); },
-  bPng: async () => { commit(); try { await exportFile('png', await pngBlob()); } catch (err) { flash('Export impossible : ' + err.message); } },
-  bSvg: () => { commit(); exportFile('svg', new Blob([buildSvg().text], { type: 'image/svg+xml' })); },
-  bText: () => { commit(); exportFile('md', new Blob([outline()], { type: 'text/markdown' })); },
-  bTheme: () => { commit(); setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); render(); },
-  bHelp: () => $('help').showModal(), helpClose: () => $('help').close(),
-  bFit: () => { commit(); render(); fit(); }
+const exporters = {
+  png: async () => { try { await exportFile('png', await pngBlob()); } catch (err) { flash('Export impossible : ' + err.message); } },
+  svg: () => exportFile('svg', new Blob([buildSvg().text], { type: 'image/svg+xml' })),
+  md: () => exportFile('md', new Blob([outline()], { type: 'text/markdown' })),
+  saveas: () => saveMap(true)
 };
-for (const id in actions) $(id).addEventListener('click', e => { e.currentTarget.blur(); actions[id](); });
+
+/* ---------- Mode exposé ---------- */
+function slidesFor() {
+  const all = new Set(), slides = [];
+  const ids = (n, set = new Set()) => { set.add(n.id); n.children.forEach(c => ids(c, set)); return set; };
+  ids(doc.root, all);
+  slides.push({ focus: all });
+  slides.push({ focus: new Set([doc.root.id]) });
+  const walk = (n, depth) => {
+    if (depth === 1 || (depth > 1 && n.children.length)) slides.push({ focus: ids(n) });
+    n.children.forEach(c => walk(c, depth + 1));
+  };
+  walk(doc.root, 0);
+  if (slides.length > 2) slides.push({ focus: all });
+  return slides;
+}
+let animation = 0;
+function glide(to) {
+  cancelAnimationFrame(animation);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view = to; applyView(); return; }
+  const from = { ...view }, start = performance.now();
+  const frame = now => {
+    const t = Math.min(1, (now - start) / 450), e = 1 - Math.pow(1 - t, 3);
+    view = { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+    applyView();
+    if (t < 1) animation = requestAnimationFrame(frame);
+  };
+  animation = requestAnimationFrame(frame);
+}
+function showSlide() {
+  if (!show) return;
+  render();
+  glide(viewFor(bounds(boxes, show.slides[show.i].focus), 2.2));
+  $('pPos').textContent = `${show.i + 1} / ${show.slides.length}`;
+  $('pPrev').disabled = show.i === 0;
+  $('pNext').disabled = show.i === show.slides.length - 1;
+}
+function step(n) {
+  const i = Math.max(0, Math.min(show.slides.length - 1, show.i + n));
+  if (i !== show.i) { show.i = i; showSlide(); }
+}
+function present() {
+  commit();
+  if (!doc || show) return;
+  if (document.activeElement) document.activeElement.blur();
+  query = ''; $('search').value = '';
+  show = { i: 0, slides: slidesFor(), view: { ...view } };
+  document.body.classList.add('presenting');
+  $('show').hidden = false;
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  showSlide();
+}
+function stopShow() {
+  if (!show) return;
+  cancelAnimationFrame(animation);
+  view = show.view; show = null;
+  document.body.classList.remove('presenting');
+  $('show').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  render();
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!show) return;
+  if (document.fullscreenElement) show.full = true;
+  else if (show.full) stopShow();
+});
+
+/* ---------- Préférences et raccourcis ---------- */
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+function applyPrefs() {
+  const dark = prefs.appearance === 'dark' || (prefs.appearance === 'system' && darkQuery.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('side').hidden = !prefs.panel;
+  $('bPanel').setAttribute('aria-pressed', String(prefs.panel));
+  for (const [cmd, id] of [['home', 'bHome'], ['open', 'bOpen'], ['save', 'bSave'], ['child', 'bChild'], ['sibling', 'bSibling'], ['fold', 'bFold'], ['remove', 'bDelete'], ['undo', 'bUndo'], ['redo', 'bRedo'], ['search', 'search'], ['present', 'bShow'], ['panel', 'bPanel'], ['prefs', 'bPrefs'], ['help', 'bHelp'], ['fit', 'bFit']]) {
+    const k = keyOf(cmd);
+    $(id).title = COMMANDS[cmd][0] + (k ? ` (${pretty(k)})` : '');
+  }
+  render();
+  if (!$('home').hidden) renderHome();
+}
+darkQuery.addEventListener('change', applyPrefs);
+const keyOf = cmd => prefs.keys[cmd] ?? COMMANDS[cmd][1];
+const pretty = k => k.replace('Shift', 'Maj').replace(/Delete$/, 'Suppr').replace(/Enter$/, 'Entrée').replace(/Space$/, 'Espace') || 'Aucun';
+function combo(e) {
+  if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph', 'Dead'].includes(e.key)) return null;
+  let k = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  if (/^Digit\d$|^Numpad\d$/.test(e.code) && (e.ctrlKey || e.metaKey)) k = e.code.slice(-1);
+  return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
+}
+function commandFor(k) {
+  const hit = Object.keys(COMMANDS).find(c => keyOf(c) === k);
+  if (hit) return hit;
+  if (k === 'Backspace') return 'remove';
+  if (k === 'Ctrl+Shift+Z') return 'redo';
+  return null;
+}
+let waiting = null;
+function renderKeys() {
+  $('keys').textContent = '';
+  for (const [cmd, [label]] of Object.entries(COMMANDS)) {
+    const row = document.createElement('div');
+    row.className = 'keyrow';
+    row.appendChild(document.createElement('span')).textContent = label;
+    const b = button(row, waiting === cmd ? 'Appuie…' : pretty(keyOf(cmd)), () => { waiting = cmd; $('keyMsg').textContent = 'Appuie sur les touches voulues (Échap pour annuler).'; renderKeys(); $('keys').querySelector('.waiting').focus(); }, 'key' + (waiting === cmd ? ' waiting' : ''));
+    b.dataset.cmd = cmd;
+    button(row, '×', () => { prefs.keys[cmd] = ''; waiting = null; renderKeys(); applyPrefs(); autosave(); }).setAttribute('aria-label', 'Retirer le raccourci');
+    $('keys').appendChild(row);
+  }
+}
+function captureKey(e) {
+  e.preventDefault(); e.stopPropagation();
+  if (e.key === 'Escape') { waiting = null; $('keyMsg').textContent = ''; renderKeys(); return; }
+  const k = combo(e);
+  if (!k) return;
+  if (/(^|\+)(Arrow\w+|Escape)$/.test(k)) { $('keyMsg').textContent = 'Les flèches et Échap sont réservées.'; return; }
+  let msg = '';
+  for (const other in COMMANDS) if (other !== waiting && keyOf(other) === k) { prefs.keys[other] = ''; msg = `« ${COMMANDS[other][0]} » n'a plus de raccourci.`; }
+  prefs.keys[waiting] = k;
+  waiting = null;
+  $('keyMsg').textContent = msg;
+  renderKeys(); applyPrefs(); autosave();
+}
+function prefsTab(name) {
+  waiting = null; $('keyMsg').textContent = '';
+  for (const b of $$('[data-ptab]')) b.setAttribute('aria-pressed', String(b.dataset.ptab === name));
+  for (const p of $$('[data-ppage]')) p.hidden = p.dataset.ppage !== name;
+  if (name === 'keys') renderKeys();
+}
+function openPrefs() {
+  commit();
+  for (const c of $$('[data-pref]')) if (c.type === 'checkbox') c.checked = prefs[c.dataset.pref]; else c.value = prefs[c.dataset.pref];
+  prefsTab('general');
+  $('prefs').showModal();
+}
+function openHelp() {
+  commit();
+  const rows = Object.entries(COMMANDS).map(([cmd, [label]]) => [pretty(keyOf(cmd)), label]);
+  rows.push(['Double-clic', 'Modifier le texte'], ['Maj + Entrée', 'Aller à la ligne dans une idée'], ['Flèches', 'Se déplacer dans la carte'], ['Alt + flèches', "Changer l'ordre"]);
+  $('helpTable').textContent = '';
+  for (const [k, label] of rows) { const tr = $('helpTable').insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = label; }
+  $('help').showModal();
+}
+function buildPrefs() {
+  for (const c of $$('[data-pref]')) {
+    const key = c.dataset.pref;
+    if (c.tagName === 'SELECT') for (const [k, label] of Object.entries(PREF_OPTIONS[key])) option(c, k, label);
+    c.onchange = () => { prefs[key] = c.type === 'checkbox' ? c.checked : c.value; applyPrefs(); autosave(); };
+  }
+  for (const b of $$('[data-ptab]')) b.onclick = () => prefsTab(b.dataset.ptab);
+  $('keysReset').onclick = () => { prefs.keys = {}; waiting = null; $('keyMsg').textContent = ''; renderKeys(); applyPrefs(); autosave(); };
+  $('prefsClose').onclick = () => $('prefs').close();
+  $('prefs').addEventListener('close', () => { waiting = null; });
+  $('prefs').addEventListener('cancel', e => { if (waiting) e.preventDefault(); });
+}
+
+/* ---------- Commandes ---------- */
+const commands = {
+  child: () => add(false), sibling: () => add(true), edit: () => startEdit(selected), remove, fold: () => fold(),
+  undo: () => { commit(); restore(undoStack, redoStack); }, redo: () => { commit(); restore(redoStack, undoStack); },
+  save: () => saveMap(false), saveAs: () => saveMap(true), open: openMap, home: goHome,
+  search: () => $('search').focus(), fit: () => { commit(); render(); fit(); }, panel: togglePanel,
+  present, prefs: openPrefs, help: openHelp
+};
+const buttons = {
+  bHome: goHome, bOpen: openMap, bSave: () => saveMap(false), bChild: commands.child, bSibling: commands.sibling, bFold: commands.fold,
+  bDelete: remove, bUndo: commands.undo, bRedo: commands.redo, bShow: present, bPanel: togglePanel, bPrefs: openPrefs, bHelp: openHelp,
+  helpClose: () => $('help').close(), bFit: commands.fit, bZoomIn: () => zoomCenter(1.2), bZoomOut: () => zoomCenter(1 / 1.2),
+  hBack: () => { showHome(false); render(); fit(); }, hOpen: openMap,
+  docName: () => { select(doc.root.id); startEdit(doc.root.id); },
+  pPrev: () => step(-1), pNext: () => step(1), pQuit: stopShow
+};
+for (const id in buttons) $(id).addEventListener('click', e => { e.currentTarget.blur(); buttons[id](); });
+$('export').addEventListener('change', () => {
+  const kind = $('export').value;
+  $('export').value = ''; $('export').blur();
+  commit();
+  if (kind) exporters[kind]();
+});
 
 $('search').addEventListener('input', () => { query = $('search').value.trim().toLowerCase(); render(); });
 $('search').addEventListener('keydown', e => {
@@ -731,50 +1611,86 @@ $('editor').addEventListener('blur', () => commit());
 $('editor').addEventListener('keydown', e => {
   e.stopPropagation();
   if (e.isComposing) return;
+  const cmd = commandFor(combo(e));
   if (e.key === 'Escape') { e.preventDefault(); commit(true); }
   else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commit(); }
   else if (e.key === 'Tab') { e.preventDefault(); commit(); add(false); }
-  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveMap(false); }
+  else if ((e.ctrlKey || e.metaKey) && (cmd === 'save' || cmd === 'saveAs')) { e.preventDefault(); commands[cmd](); }
 });
 
 addEventListener('keydown', e => {
+  if (waiting) return captureKey(e);
   if (document.querySelector('dialog[open]')) return;
-  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
-  const typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
-  if (ctrl && k === 's') { e.preventDefault(); saveMap(e.shiftKey); return; }
-  if (ctrl && k === 'o') { e.preventDefault(); openMap(); return; }
-  if (ctrl && k === 'n') { e.preventDefault(); newMap(); return; }
-  if (ctrl && k === 'f') { e.preventDefault(); $('search').focus(); return; }
+  if (show) {
+    if (['ArrowRight', 'ArrowDown', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); step(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'Backspace', 'PageUp'].includes(e.key)) { e.preventDefault(); step(-1); }
+    else if (e.key === 'Escape' || commandFor(combo(e)) === 'present') { e.preventDefault(); stopShow(); }
+    return;
+  }
+  const k = combo(e), cmd = k && commandFor(k);
+  const ctrl = e.ctrlKey || e.metaKey;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if (!$('home').hidden) {
+    if (e.key === 'Escape' && doc) buttons.hBack();
+    else if (['open', 'prefs', 'help'].includes(cmd)) { e.preventDefault(); commands[cmd](); }
+    return;
+  }
+  if (cmd && ANYWHERE.includes(cmd) && (ctrl || !typing)) { e.preventDefault(); commands[cmd](); return; }
   if (typing) return;
-  if (ctrl && k === 'z') { e.preventDefault(); e.shiftKey ? actions.bRedo() : actions.bUndo(); return; }
-  if (ctrl && k === 'y') { e.preventDefault(); actions.bRedo(); return; }
-  if (ctrl && (e.key === '0' || e.code === 'Digit0')) { e.preventDefault(); fit(); return; }
-  if (ctrl || e.target.tagName === 'BUTTON') return;
-  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); reorder(e.key === 'ArrowUp' ? -1 : 1); return; }
-  const keys = { Tab: () => add(false), Enter: () => add(true), F2: () => startEdit(selected), Delete: remove, Backspace: remove, ' ': () => fold(), F1: () => $('help').showModal() };
-  if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
-  else if (e.key.startsWith('Arrow')) { e.preventDefault(); navigate(e.key); }
+  // Sur un bouton, Entrée, Espace et Tab gardent leur rôle habituel.
+  if (e.target.tagName === 'BUTTON' && ['Enter', ' ', 'Tab'].includes(e.key)) return;
+  if (e.altKey && !ctrl && e.key.startsWith('Arrow')) { e.preventDefault(); reorder(e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1); return; }
+  if (cmd) { e.preventDefault(); commands[cmd](); }
+  else if (!ctrl && e.key.startsWith('Arrow')) { e.preventDefault(); navigate(e.key); }
 });
 
-addEventListener('resize', () => { applyView(); placeEditor(); });
+$('idea').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); createMap('mind'); }
+});
+
+addEventListener('resize', () => { if (show) showSlide(); else { applyView(); placeEditor(); } });
 addEventListener('beforeunload', () => {
   commit();
-  if (desktop) desktop.autosaveNow(autosavePayload()); else flush();
+  if (desktop) desktop.autosaveNow(payload()); else flush();
 });
 
 (async function start() {
-  let t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  try { t = localStorage.getItem('mesidees.theme') || t; } catch {}
-  document.documentElement.dataset.theme = t;
   let saved = null;
   try { saved = desktop ? await desktop.restore() : localStorage.getItem(STORE); } catch {}
-  doc = blank();
+  let skipped = 0;
   if (saved) {
-    try { const s = JSON.parse(saved); doc = clean(s.doc); filePath = s.filePath || null; dirty = !!s.dirty; }
-    catch { flash('La dernière carte n\'a pas pu être relue.'); }
+    try {
+      const s = JSON.parse(saved);
+      // La version 1.0.0 ne gardait qu'une seule carte.
+      const list = s.version === 2 ? s.entries : [{ id: 'ancienne', path: s.filePath, dirty: true, updated: Date.now(), doc: s.doc }];
+      prefs = cleanPrefs(s.prefs);
+      if (!s.prefs) try { const t = localStorage.getItem('mesidees.theme'); if (t === 'light' || t === 'dark') prefs.appearance = t; } catch {}
+      for (const e of list) {
+        try { entries.push({ id: String(e.id), path: typeof e.path === 'string' ? e.path : null, dirty: !!e.dirty, updated: Number(e.updated) || 0, doc: clean(e.doc) }); }
+        catch { skipped++; }
+      }
+      current = s.version === 2 ? s.current : 'ancienne';
+    } catch { skipped++; }
   }
-  selected = doc.root.id;
-  render(); fit();
+  buildPanel(); buildPrefs();
+  const last = entries.find(e => e.id === current);
+  if (last) { doc = last.doc; selected = doc.root.id; } else current = null;
+  showHome(!doc || prefs.startup !== 'last');
+  applyPrefs();
+  if (doc) openingView();
+  if (skipped) {
+    // On garde une copie avant que la prochaine sauvegarde ne remplace les données.
+    if (!desktop) try { localStorage.setItem(STORE + '.secours', saved); } catch {}
+    else await desktop.keepBackup();
+    await notice("Certaines cartes enregistrées n'ont pas pu être relues. Une copie de secours a été gardée.");
+  }
+  if (desktop) {
+    // Les demandes sont traitées une par une.
+    let queue = Promise.resolve();
+    const next = () => { queue = queue.then(openPending).catch(console.error); };
+    desktop.onPending(next);
+    next();
+  }
 })();
 </script>
 </body>

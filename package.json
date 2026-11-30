@@ -45,7 +45,17 @@
       "shortcutName": "Mes Idees",
       "runAfterFinish": true,
       "warningsAsErrors": false
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": "idees",
+        "name": "Carte Mes Idees",
+        "description": "Carte Mes Idees",
+        "role": "Editor",
+        "mimeType": "application/x-mesidees"
+      }
+    ],
+    "msiProjectCreated": "./build/msi-icone.js"
   },
   "devDependencies": {
     "electron": "^33.0.0",
