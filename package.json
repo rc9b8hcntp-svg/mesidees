@@ -22,6 +22,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
+      "downloader.js",
       "src/**/*",
       "build/icon.png"
     ],

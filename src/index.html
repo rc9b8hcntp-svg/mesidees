@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#f0f2f7;--grid:#e2e6f0;--panel:#fff;--sunk:#f4f6fb;--ink:#14213d;--soft:#566180;--line:#d9deea;
-  --accent:#2743d6;--on-accent:#fff;--mark:#ffd84d;--on-mark:#14213d;--rail:#14213d;--rail-ink:#c3ccea;
+  --brand:#2743d6;--accent:#2743d6;--on-accent:#fff;--mark:#ffd84d;--on-mark:#14213d;--rail:#14213d;--rail-ink:#c3ccea;
   --float:0 10px 30px rgba(20,33,61,.16),0 0 0 1px rgba(20,33,61,.07);
   --ui:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
   --display:"Bahnschrift","Avenir Next","Segoe UI",system-ui,sans-serif;
@@ -107,8 +107,16 @@ input[type=checkbox]:checked::after{transform:translateX(16px)}
 #home{z-index:6;overflow:auto;background:var(--bg);padding:0 max(20px,calc(50% - 470px)) 48px}
 .hero{padding:44px 0 8px}
 .hero h1{margin:0 0 18px;font:600 clamp(28px,4vw,42px)/1.1 var(--display);letter-spacing:-.01em}
+:root[data-accent="violet"]{--brand:#7048e8;--accent:#7048e8}
+:root[data-accent="vert"]{--brand:#1f7a45;--accent:#1f7a45}
+:root[data-accent="rouge"]{--brand:#c92a4f;--accent:#c92a4f}
+:root[data-accent="orange"]{--brand:#b94e0c;--accent:#b94e0c}
+:root[data-theme="dark"][data-accent="violet"]{--accent:#b39dff}
+:root[data-theme="dark"][data-accent="vert"]{--accent:#63d696}
+:root[data-theme="dark"][data-accent="rouge"]{--accent:#ff8fa8}
+:root[data-theme="dark"][data-accent="orange"]{--accent:#ffa366}
 .seed{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-#idea{flex:1 1 280px;width:100%;min-width:0;max-width:520px;height:60px;padding:0 26px;border:0;border-radius:18px;background:#2743d6;color:#fff;font:600 20px var(--display);box-shadow:0 0 0 0 var(--mark);transition:box-shadow .15s}
+#idea{flex:1 1 280px;width:100%;min-width:0;max-width:520px;height:60px;padding:0 26px;border:0;border-radius:18px;background:var(--brand);color:#fff;font:600 20px var(--display);box-shadow:0 0 0 0 var(--mark);transition:box-shadow .15s}
 #idea::placeholder{color:#dbe1ff}
 #idea:focus{outline:0;box-shadow:0 0 0 6px var(--mark)}
 .hero p{margin:14px 0 0;color:var(--soft)}
@@ -133,12 +141,26 @@ dialog table{width:100%;border-collapse:collapse}
 dialog td{padding:6px 0;border-bottom:1px solid var(--line)}
 dialog td:first-child{width:44%;font-weight:600}
 dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:18px 0 0;padding:0}
-#prefs{max-width:640px}
+#prefs{max-width:700px}
+.prefspages{min-width:0;max-height:min(460px,56vh);overflow:auto;padding-right:6px}
+.prefspages h2{margin:18px 0 6px;font:600 15px var(--display)}
+.hint{margin:6px 0 4px;color:var(--soft);font-size:13px}
+.desktoponly{display:none}.is-desktop .desktoponly{display:block}.is-desktop .webonly{display:none}
+#uStatus{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:var(--sunk)}
+#uProgress{width:100%;accent-color:var(--accent)}
+#uNotes{margin-top:12px;font-size:13px}
+#uNotes h2{margin-top:0}
+#uNotes ul{margin:4px 0;padding-left:20px}
+#rail button{position:relative}
+#rail button.news::after{content:"";position:absolute;top:5px;right:12px;width:10px;height:10px;border-radius:50%;background:#ff5d5d}
+.nolabels #dock button span{display:none}
+.nolabels #dock button{min-width:42px;padding:9px 8px}
+.still *,.still *::after{transition:none!important}
 .prefsbody{display:grid;grid-template-columns:130px minmax(0,1fr);gap:20px}
 .prefsnav{display:flex;flex-direction:column;gap:4px}
 .prefsnav button{justify-content:flex-start;border:0}
 #prefs .row{padding:4px 0;border-bottom:1px solid var(--line);margin:0;min-height:46px}
-#keys{max-height:min(380px,48vh);overflow:auto;padding-right:6px}
+#keys{padding-right:2px}
 .keyrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)}
 .keyrow span{flex:1}
 .keyrow button{min-height:30px;padding:2px 9px}
@@ -170,7 +192,7 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
   #count{display:none}
   .search{flex:1}.search input{width:100%}
   .hero{padding-top:24px}
-  .prefsbody{grid-template-columns:1fr}.prefsnav{flex-direction:row}
+  .prefsbody{grid-template-columns:1fr}.prefsnav{flex-direction:row;flex-wrap:wrap}.prefspages{max-height:46vh}
   #note{height:90px}
 }
 </style>
@@ -327,35 +349,88 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
 <dialog id="prefs">
   <h1>Réglages</h1>
   <div class="prefsbody">
-    <div class="prefsnav"><button data-ptab="general">Général</button><button data-ptab="keys">Raccourcis</button></div>
-    <div>
+    <div class="prefsnav">
+      <button data-ptab="general">Général</button>
+      <button data-ptab="look">Apparence</button>
+      <button data-ptab="maps">Cartes</button>
+      <button data-ptab="data">Fichiers</button>
+      <button data-ptab="keys">Raccourcis</button>
+      <button data-ptab="update">Mise à jour</button>
+    </div>
+    <div class="prefspages">
       <div data-ppage="general">
-        <div class="row">Apparence <select data-pref="appearance"></select></div>
-        <div class="row">Au démarrage <select data-pref="startup"></select></div>
-        <div class="row">Zoom à l'ouverture <select data-pref="zoom"></select></div>
-        <div class="row">Thème des nouvelles cartes <select data-pref="palette"></select></div>
-        <div class="row"><label for="pSpell">Vérifier l'orthographe</label><input type="checkbox" id="pSpell" data-pref="spellcheck"></div>
-        <div class="row"><label for="pConfirm">Confirmer avant de supprimer une branche</label><input type="checkbox" id="pConfirm" data-pref="confirmDelete"></div>
-        <div class="row"><label for="pDots">Afficher le quadrillage</label><input type="checkbox" id="pDots" data-pref="dots"></div>
+        <div class="row">Au démarrage <select data-pref="startup" aria-label="Au démarrage"></select></div>
+        <div class="row">Zoom à l'ouverture <select data-pref="zoom" aria-label="Zoom à l'ouverture"></select></div>
+        <div class="row">Molette de la souris <select data-pref="wheel" aria-label="Molette de la souris"></select></div>
+        <div class="row"><label for="p-spellcheck">Vérifier l'orthographe</label> <input type="checkbox" id="p-spellcheck" data-pref="spellcheck"></div>
+        <div class="row"><label for="p-confirmDelete">Confirmer avant de supprimer une branche</label> <input type="checkbox" id="p-confirmDelete" data-pref="confirmDelete"></div>
+        <button class="wide" id="prefsReset">Rétablir tous les réglages</button>
+      </div>
+      <div data-ppage="look" hidden>
+        <div class="row">Apparence <select data-pref="appearance" aria-label="Apparence"></select></div>
+        <div class="row">Couleur principale <select data-pref="accent" aria-label="Couleur principale"></select></div>
+        <div class="desktoponly">
+        <div class="row">Taille de l'interface <select data-pref="scale" aria-label="Taille de l'interface"></select></div>
+        </div>
+        <div class="row"><label for="p-dots">Afficher le quadrillage</label> <input type="checkbox" id="p-dots" data-pref="dots"></div>
+        <div class="row"><label for="p-labels">Nom sous les boutons de la carte</label> <input type="checkbox" id="p-labels" data-pref="labels"></div>
+        <div class="row"><label for="p-animations">Animations</label> <input type="checkbox" id="p-animations" data-pref="animations"></div>
+      </div>
+      <div data-ppage="maps" hidden>
+        <div class="row">Forme avec la touche Entrée <select data-pref="template" aria-label="Forme avec la touche Entrée"></select></div>
+        <div class="row">Thème des nouvelles cartes <select data-pref="palette" aria-label="Thème des nouvelles cartes"></select></div>
+        <div class="row">Police des nouvelles cartes <select data-pref="font" aria-label="Police des nouvelles cartes"></select></div>
+        <div class="row">Espacement des nouvelles cartes <select data-pref="spacing" aria-label="Espacement des nouvelles cartes"></select></div>
+        <div class="row"><label for="p-inherit">Une nouvelle idée copie le style de sa voisine</label> <input type="checkbox" id="p-inherit" data-pref="inherit"></div>
+      </div>
+      <div data-ppage="data" hidden>
+        <div class="row">Qualité des images PNG <select data-pref="pngScale" aria-label="Qualité des images PNG"></select></div>
+        <div class="row"><label for="p-pngTransparent">PNG sans fond (transparent)</label> <input type="checkbox" id="p-pngTransparent" data-pref="pngTransparent"></div>
+        <div class="row">Cartes enregistrées gardées sur l'accueil <select data-pref="recents" aria-label="Cartes enregistrées gardées sur l'accueil"></select></div>
+        <h2>Toutes mes cartes</h2>
+        <p class="hint">Une sauvegarde réunit toutes tes cartes dans un seul fichier, pour les mettre à l'abri ou les passer sur un autre ordinateur.</p>
+        <button class="wide" id="backupSave">Exporter une sauvegarde</button>
+        <button class="wide" id="backupLoad">Importer une sauvegarde</button>
+        <button class="wide" id="recentsClear">Retirer de l'accueil les cartes déjà enregistrées</button>
+        <p id="dataMsg" class="hint" role="status"></p>
       </div>
       <div data-ppage="keys" hidden>
         <div id="keys"></div>
         <p id="keyMsg" aria-live="polite"></p>
         <button id="keysReset">Raccourcis par défaut</button>
       </div>
+      <div data-ppage="update" hidden>
+        <p class="hint webonly">La recherche de mises à jour se fait dans le logiciel installé. Dans le navigateur, remplace simplement le fichier par sa nouvelle version.</p>
+        <div class="desktoponly">
+          <div class="row">Version installée <strong id="uVersion">…</strong></div>
+        <div class="row"><label for="p-autoUpdate">Chercher une mise à jour au démarrage</label> <input type="checkbox" id="p-autoUpdate" data-pref="autoUpdate"></div>
+          <div class="row">Version à rechercher <select id="uTag" aria-label="Version à rechercher"><option value="">Dernière version</option></select></div>
+          <button class="wide main" id="uCheck">Rechercher une mise à jour</button>
+          <div id="uStatus" role="status" hidden>
+            <strong id="uTitle"></strong>
+            <span id="uSub"></span>
+            <progress id="uProgress" max="100" value="0" aria-label="Téléchargement" hidden></progress>
+            <button class="main" id="uInstall" hidden></button>
+          </div>
+          <div id="uNotes" hidden></div>
+        </div>
+      </div>
     </div>
   </div>
   <menu><button id="prefsClose" class="main">Fermer</button></menu>
 </dialog>
 <input type="file" id="file" accept=".idees,.json,application/json" hidden>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const $$ = sel => [...document.querySelectorAll(sel)];
 const NS = 'http://www.w3.org/2000/svg';
-const desktop = window.desktop || null;
+// Le pont vers l'application installée (absent dans un navigateur). Son nom côté « window »
+// doit rester différent de celui de cette variable.
+const desktop = window.mesIdees || null;
 const STORE = 'mesidees.autosave';
-const MAXW = 240, MAX_NODES = 5000, MAX_RECENTS = 20;
+const MAXW = 240, MAX_NODES = 5000;
 
 /* ---------- Réglages disponibles ---------- */
 const PALETTES = {
@@ -388,13 +463,27 @@ const MAP_OPTIONS = {
   spacing: { compact: 'Serré', normal: 'Normal', wide: 'Aéré' }
 };
 const BORDERS = [0, 1, 2, 3, 5], SIZES = [11, 12, 14, 16, 18, 20, 24, 30, 36];
+const ACCENTS = { bleu: 'Bleu', violet: 'Violet', vert: 'Vert', rouge: 'Rouge', orange: 'Orange' };
 const PREF_OPTIONS = {
   appearance: { system: 'Comme le système', light: 'Claire', dark: 'Sombre' },
+  accent: ACCENTS,
+  scale: { '0.9': 'Petite', '1': 'Normale', '1.15': 'Grande', '1.3': 'Très grande' },
+  wheel: { zoom: 'Zoomer', scroll: 'Faire défiler' },
+  template: Object.fromEntries(Object.entries(TEMPLATES).map(([k, v]) => [k, v.name])),
+  font: Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [k, v.name])),
+  spacing: MAP_OPTIONS.spacing,
+  pngScale: { '1': 'Standard', '2': 'Haute', '3': 'Très haute' },
+  recents: { '10': '10', '20': '20', '50': '50' },
   startup: { home: "Écran d'accueil", last: 'Dernière carte' },
   zoom: { fit: 'Voir toute la carte', '0.75': '75 %', '1': '100 %', '1.25': '125 %' },
   palette: Object.fromEntries(Object.entries(PALETTES).map(([k, v]) => [k, v.name]))
 };
-const DEFAULT_PREFS = { appearance: 'system', startup: 'home', zoom: 'fit', palette: 'arc', spellcheck: true, confirmDelete: false, dots: true, panel: innerWidth > 640, keys: {} };
+const DEFAULT_PREFS = {
+  appearance: 'system', accent: 'bleu', scale: '1', startup: 'home', zoom: 'fit', wheel: 'zoom',
+  template: 'mind', palette: 'arc', font: 'systeme', spacing: 'normal', pngScale: '2', recents: '20',
+  spellcheck: true, confirmDelete: false, dots: true, labels: true, animations: true, inherit: true, pngTransparent: false, autoUpdate: false,
+  panel: innerWidth > 640, updateTag: '', keys: {}
+};
 const COMMANDS = {
   child: ['Ajouter une sous-idée', 'Tab'], sibling: ['Ajouter une idée au même niveau', 'Enter'], edit: ['Modifier le texte', 'F2'],
   remove: ['Supprimer', 'Delete'], fold: ['Replier / déplier', 'Space'], undo: ['Annuler', 'Ctrl+Z'], redo: ['Rétablir', 'Ctrl+Y'],
@@ -413,7 +502,7 @@ let editing = null, show = null;
 /* ---------- Données ---------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const make = text => ({ id: uid(), text, note: '', color: null, slot: null, collapsed: false, side: null, style: {}, children: [] });
-const defaultMap = () => ({ palette: prefs.palette, background: null, line: 'auto', width: 'normal', rainbow: true, font: 'systeme', spacing: 'normal' });
+const defaultMap = () => ({ palette: prefs.palette, background: null, line: 'auto', width: 'normal', rainbow: true, font: prefs.font, spacing: prefs.spacing });
 function fromTemplate(key, starter = true) {
   const t = TEMPLATES[key], root = make(t.root);
   if (starter) for (let i = 0; i < t.count; i++) { const c = make(`${t.child} ${i + 1}`); c.slot = i; root.children.push(c); }
@@ -473,7 +562,8 @@ function cleanPrefs(p) {
   const out = { ...DEFAULT_PREFS, keys: {} };
   if (!p || typeof p !== 'object') return out;
   for (const k in PREF_OPTIONS) out[k] = oneOf(p[k], PREF_OPTIONS[k], out[k]);
-  for (const k of ['spellcheck', 'confirmDelete', 'dots', 'panel']) if (typeof p[k] === 'boolean') out[k] = p[k];
+  for (const k in DEFAULT_PREFS) if (typeof DEFAULT_PREFS[k] === 'boolean' && typeof p[k] === 'boolean') out[k] = p[k];
+  if (typeof p.updateTag === 'string' && /^[\w.+-]{0,64}$/.test(p.updateTag)) out.updateTag = p.updateTag;
   for (const k in COMMANDS) if (typeof p.keys?.[k] === 'string') out.keys[k] = p.keys[k].slice(0, 40);
   return out;
 }
@@ -526,7 +616,7 @@ function prune() {
   entries = entries.filter(e => e.id === current || e.dirty || e.path);
   entries.sort((a, b) => b.updated - a.updated);
   let saved = 0;
-  entries = entries.filter(e => e.id === current || e.dirty || ++saved <= MAX_RECENTS);
+  entries = entries.filter(e => e.id === current || e.dirty || ++saved <= Number(prefs.recents));
 }
 
 /* ---------- Mise en page ---------- */
@@ -824,7 +914,7 @@ function add(asSibling) {
   const child = make('');
   // Une nouvelle idée reprend le style de sa voisine.
   const model = asSibling ? node : target.children[target.children.length - 1];
-  if (model) child.style = { ...model.style };
+  if (model && prefs.inherit) child.style = { ...model.style };
   if (target === doc.root) {
     child.slot = target.children.reduce((m, c, i) => Math.max(m, c.slot ?? i), -1) + 1;
     if (asSibling) child.side = node.side;
@@ -1104,6 +1194,13 @@ const zoomCenter = factor => { const r = map.getBoundingClientRect(); zoomAt(r.w
 map.addEventListener('wheel', e => {
   e.preventDefault();
   if (show) return;
+  // En mode défilement, Ctrl + molette (ou pincement sur un pavé tactile) zoome toujours.
+  if (prefs.wheel === 'scroll' && !e.ctrlKey && !e.metaKey) {
+    const sideways = e.shiftKey && !e.deltaX;
+    view.x -= sideways ? e.deltaY : e.deltaX;
+    view.y -= sideways ? 0 : e.deltaY;
+    applyView(); placeEditor(); return;
+  }
   const r = map.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
 }, { passive: false });
@@ -1370,16 +1467,16 @@ async function exportFile(ext, blob) {
     flash('Export terminé.');
   } catch (err) { flash('Export impossible : ' + err.message); }
 }
-function buildSvg() {
+function buildSvg(transparent) {
   const m = layout(doc), bb = bounds(m);
   const svg = el('svg', { xmlns: NS, width: Math.ceil(bb.w + 40), height: Math.ceil(bb.h + 40), viewBox: `${bb.x - 20} ${bb.y - 20} ${bb.w + 40} ${bb.h + 40}` });
-  el('rect', { x: bb.x - 20, y: bb.y - 20, width: bb.w + 40, height: bb.h + 40, fill: doc.map.background || theme().bg }, svg);
+  if (!transparent) el('rect', { x: bb.x - 20, y: bb.y - 20, width: bb.w + 40, height: bb.h + 40, fill: doc.map.background || theme().bg }, svg);
   paint(svg, doc, m);
   return { text: new XMLSerializer().serializeToString(svg), w: bb.w + 40, h: bb.h + 40 };
 }
 function pngBlob() {
-  const s = buildSvg();
-  const scale = Math.min(2, 8000 / Math.max(s.w, s.h), Math.sqrt(32e6 / (s.w * s.h)));
+  const s = buildSvg(prefs.pngTransparent);
+  const scale = Math.min(Number(prefs.pngScale), 8000 / Math.max(s.w, s.h), Math.sqrt(32e6 / (s.w * s.h)));
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
@@ -1405,7 +1502,7 @@ function outline() {
 }
 const exporters = {
   png: async () => { try { await exportFile('png', await pngBlob()); } catch (err) { flash('Export impossible : ' + err.message); } },
-  svg: () => exportFile('svg', new Blob([buildSvg().text], { type: 'image/svg+xml' })),
+  svg: () => exportFile('svg', new Blob([buildSvg(false).text], { type: 'image/svg+xml' })),
   md: () => exportFile('md', new Blob([outline()], { type: 'text/markdown' })),
   saveas: () => saveMap(true)
 };
@@ -1428,7 +1525,7 @@ function slidesFor() {
 let animation = 0;
 function glide(to) {
   cancelAnimationFrame(animation);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { view = to; applyView(); return; }
+  if (!prefs.animations || matchMedia('(prefers-reduced-motion: reduce)').matches) { view = to; applyView(); return; }
   const from = { ...view }, start = performance.now();
   const frame = now => {
     const t = Math.min(1, (now - start) / 450), e = 1 - Math.pow(1 - t, 3);
@@ -1481,6 +1578,10 @@ const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 function applyPrefs() {
   const dark = prefs.appearance === 'dark' || (prefs.appearance === 'system' && darkQuery.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.accent = prefs.accent;
+  document.body.classList.toggle('nolabels', !prefs.labels);
+  document.body.classList.toggle('still', !prefs.animations);
+  if (desktop) desktop.setScale(Number(prefs.scale));
   $('side').hidden = !prefs.panel;
   $('bPanel').setAttribute('aria-pressed', String(prefs.panel));
   for (const [cmd, id] of [['home', 'bHome'], ['open', 'bOpen'], ['save', 'bSave'], ['child', 'bChild'], ['sibling', 'bSibling'], ['fold', 'bFold'], ['remove', 'bDelete'], ['undo', 'bUndo'], ['redo', 'bRedo'], ['search', 'search'], ['present', 'bShow'], ['panel', 'bPanel'], ['prefs', 'bPrefs'], ['help', 'bHelp'], ['fit', 'bFit']]) {
@@ -1537,12 +1638,17 @@ function prefsTab(name) {
   for (const b of $$('[data-ptab]')) b.setAttribute('aria-pressed', String(b.dataset.ptab === name));
   for (const p of $$('[data-ppage]')) p.hidden = p.dataset.ppage !== name;
   if (name === 'keys') renderKeys();
+  if (name === 'update') { $('bPrefs').classList.remove('news'); if (desktop) loadTags(); }
 }
-function openPrefs() {
-  commit();
+function syncPrefs() {
   for (const c of $$('[data-pref]')) if (c.type === 'checkbox') c.checked = prefs[c.dataset.pref]; else c.value = prefs[c.dataset.pref];
-  prefsTab('general');
-  $('prefs').showModal();
+}
+function openPrefs(page) {
+  commit();
+  syncPrefs();
+  $('dataMsg').textContent = '';
+  prefsTab(typeof page === 'string' ? page : $('bPrefs').classList.contains('news') ? 'update' : 'general');
+  if (!$('prefs').open) $('prefs').showModal();
 }
 function openHelp() {
   commit();
@@ -1555,14 +1661,191 @@ function openHelp() {
 function buildPrefs() {
   for (const c of $$('[data-pref]')) {
     const key = c.dataset.pref;
-    if (c.tagName === 'SELECT') for (const [k, label] of Object.entries(PREF_OPTIONS[key])) option(c, k, label);
-    c.onchange = () => { prefs[key] = c.type === 'checkbox' ? c.checked : c.value; applyPrefs(); autosave(); };
+    if (c.tagName === 'SELECT') {
+      const list = Object.entries(PREF_OPTIONS[key]);
+      // Un objet range les nombres entiers (« 1 ») en premier : on remet les tailles dans l'ordre.
+      if (key === 'zoom' || key === 'scale') list.sort(([a], [b]) => (Number(a) || 0) - (Number(b) || 0));
+      for (const [k, label] of list) option(c, k, label);
+    }
+    c.onchange = () => {
+      prefs[key] = c.type === 'checkbox' ? c.checked : c.value;
+      if (key === 'recents') prune();
+      applyPrefs(); autosave();
+    };
   }
+  $('prefsReset').onclick = async () => {
+    if (!await confirmBox('Rétablir les réglages ?', 'Les réglages et les raccourcis reviendront à leur valeur de départ. Tes cartes ne changent pas.')) return;
+    prefs = cleanPrefs(null); syncPrefs(); applyPrefs(); autosave();
+  };
+  $('backupSave').onclick = saveBackup;
+  $('backupLoad').onclick = () => $('backupFile').click();
+  $('backupFile').onchange = async () => {
+    const f = $('backupFile').files[0];
+    $('backupFile').value = '';
+    if (f) await loadBackup(f);
+  };
+  $('recentsClear').onclick = async () => {
+    commit();
+    if (!await confirmBox('Retirer ces cartes ?', "Les cartes déjà enregistrées disparaissent de l'accueil. Leurs fichiers ne sont pas supprimés.")) return;
+    const before = entries.length;
+    entries = entries.filter(e => e.id === current || e.dirty || !e.path);
+    const gone = before - entries.length;
+    $('dataMsg').textContent = gone ? `Cartes retirées : ${gone}.` : 'Aucune carte à retirer.';
+    if (!$('home').hidden) renderHome();
+    autosave();
+  };
   for (const b of $$('[data-ptab]')) b.onclick = () => prefsTab(b.dataset.ptab);
   $('keysReset').onclick = () => { prefs.keys = {}; waiting = null; $('keyMsg').textContent = ''; renderKeys(); applyPrefs(); autosave(); };
   $('prefsClose').onclick = () => $('prefs').close();
   $('prefs').addEventListener('close', () => { waiting = null; });
   $('prefs').addEventListener('cancel', e => { if (waiting) e.preventDefault(); });
+}
+
+/* ---------- Sauvegarde de toutes les cartes ---------- */
+async function saveBackup() {
+  commit();
+  const maps = entries.filter(e => e.dirty || e.path || e.id === current).map(e => ({ updated: e.updated, doc: e.doc }));
+  if (!maps.length) { $('dataMsg').textContent = 'Aucune carte à sauvegarder pour le moment.'; return; }
+  const content = JSON.stringify({ format: 'mesidees-sauvegarde', version: 1, maps }, null, 2);
+  const name = `mes-idees-sauvegarde-${new Date().toLocaleDateString('sv-SE')}.json`;
+  try {
+    const blob = new Blob([content], { type: 'application/json' });
+    if (!desktop) download(name, blob);
+    else if (!await desktop.exportFile({ name, ext: 'json', data: new Uint8Array(await blob.arrayBuffer()) })) return;
+    $('dataMsg').textContent = `Sauvegarde exportée. Cartes : ${maps.length}.`;
+  } catch (err) { $('dataMsg').textContent = 'Export impossible : ' + err.message; }
+}
+async function loadBackup(file) {
+  try {
+    if (file.size > 20 * 1024 * 1024) throw new Error('fichier trop gros.');
+    const raw = JSON.parse(await file.text());
+    if (raw?.format !== 'mesidees-sauvegarde' || !Array.isArray(raw.maps)) throw new Error("ce n'est pas une sauvegarde « Mes Idées ».");
+    // Une carte déjà présente à l'identique n'est pas ajoutée deux fois.
+    const known = new Set(entries.map(e => JSON.stringify(clean(e.doc))));
+    let added = 0, skipped = 0;
+    for (const m of raw.maps.slice(0, 500)) {
+      try {
+        const d = clean(m.doc), key = JSON.stringify(d);
+        if (known.has(key)) continue;
+        known.add(key);
+        entries.push({ id: uid(), path: null, dirty: true, updated: Number(m.updated) || Date.now(), doc: d });
+        added++;
+      } catch { skipped++; }
+    }
+    $('dataMsg').textContent = `Cartes importées : ${added}.` + (skipped ? ` Cartes illisibles : ${skipped}.` : '');
+    if (!$('home').hidden) renderHome();
+    autosave();
+  } catch (err) {
+    $('dataMsg').textContent = 'Import impossible : ' + (err instanceof SyntaxError ? 'le fichier est illisible.' : err.message);
+  }
+}
+
+/* ---------- Mise à jour ---------- */
+const INSTALL_ERRORS = {
+  network: 'Le téléchargement a échoué. Vérifie ta connexion Internet puis réessaie.',
+  size: 'Le fichier téléchargé est incomplet. Réessaie.',
+  hash: 'Le fichier téléchargé est abîmé. Réessaie.',
+  disk: "Impossible d'enregistrer le fichier sur le disque.",
+  launch: "Le fichier est téléchargé mais l'installeur ne s'est pas ouvert.",
+  busy: 'Un téléchargement est déjà en cours.',
+  'no-asset': 'Aucun installeur trouvé pour ton ordinateur.'
+};
+let found = null, installing = false;
+const mo = bytes => `${(bytes / 1048576).toFixed(1).replace('.', ',')} Mo`;
+
+function updateStatus(title, sub = '', action = '') {
+  $('uStatus').hidden = false;
+  $('uTitle').textContent = title;
+  $('uSub').textContent = sub;
+  $('uInstall').textContent = action;
+  $('uInstall').hidden = !action;
+  $('uProgress').hidden = true;
+  $('uNotes').hidden = true;
+}
+// Les notes d'une version sont affichées comme du texte simple, avec titres et listes.
+function showNotes(text, version) {
+  const out = $('uNotes');
+  out.textContent = '';
+  out.appendChild(document.createElement('h2')).textContent = `Nouveautés de la version ${version}`;
+  let list = null, any = false;
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    if (!line || line.startsWith('<!--') || /^\**full changelog/i.test(line)) { list = null; continue; }
+    const item = /^[-*+]\s+(.*)$/.exec(line), head = /^#{1,6}\s+(.*)$/.exec(line);
+    const value = (item?.[1] || head?.[1] || line).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/<[^>]+>/g, '');
+    if (!value) continue;
+    any = true;
+    if (item) { list ||= out.appendChild(document.createElement('ul')); list.appendChild(document.createElement('li')).textContent = value; }
+    else { list = null; out.appendChild(document.createElement(head ? 'h3' : 'p')).textContent = value; }
+  }
+  if (!any) out.appendChild(document.createElement('p')).textContent = "Aucune description n'a été publiée pour cette version.";
+  out.hidden = false;
+}
+async function checkUpdate(tag = prefs.updateTag) {
+  if (installing) return;
+  $('uCheck').disabled = true;
+  found = null;
+  updateStatus('Recherche en cours…');
+  let r;
+  try { r = await desktop.checkUpdate(tag); } catch { r = { status: 'error' }; }
+  $('uCheck').disabled = false;
+  if (r.status === 'available' || r.status === 'older') {
+    found = r;
+    const title = r.status === 'older' ? `La version ${r.latest} est plus ancienne que la tienne` : `La version ${r.latest} est disponible`;
+    if (r.asset) updateStatus(title, `${r.asset.name}${r.asset.size ? ` (${mo(r.asset.size)})` : ''}. L'installeur s'ouvrira à la fin du téléchargement.`, `Télécharger et installer la ${r.latest}`);
+    else updateStatus(title, 'Aucun installeur pour ton ordinateur dans cette version.', 'Ouvrir la page de téléchargement');
+    showNotes(r.notes, r.latest);
+  } else if (r.status === 'up-to-date') updateStatus(tag ? `Tu as déjà la version ${r.latest}` : 'Tu as la dernière version', `Version ${r.latest}`);
+  else if (r.status === 'no-release') updateStatus('Aucune version trouvée', tag ? "Cette version n'existe plus. Choisis-en une autre." : "Aucune version n'est encore publiée.");
+  else if (r.status === 'network') updateStatus('Impossible de vérifier', 'Vérifie ta connexion Internet puis réessaie.');
+  else updateStatus('La vérification a échoué', 'Réessaie dans quelques minutes.');
+}
+async function installUpdate() {
+  if (installing || !found) return;
+  // Sans installeur adapté, ou après un échec, on passe par la page GitHub.
+  if (!found.asset) { desktop.openUpdatePage(found.url); return; }
+  commit(); flush();
+  installing = true;
+  const lock = on => { $('uCheck').disabled = $('uTag').disabled = on; };
+  lock(true);
+  updateStatus('Téléchargement en cours…', 'Préparation…');
+  $('uProgress').value = 0; $('uProgress').hidden = false;
+  let r;
+  try { r = await desktop.downloadUpdate(); } catch { r = { ok: false, reason: 'network' }; }
+  installing = false;
+  if (r.ok) { updateStatus("L'installeur est ouvert", "Mes Idées va se fermer. Suis les étapes de l'installeur."); return; }
+  lock(false);
+  found = { ...found, asset: null };
+  updateStatus('Installation impossible', INSTALL_ERRORS[r.reason] || 'Une erreur est survenue. Réessaie.', 'Ouvrir la page de téléchargement');
+}
+async function loadTags() {
+  let r;
+  try { r = await desktop.listReleases(); } catch { r = { status: 'error' }; }
+  const releases = r.status === 'ok' ? r.releases : [];
+  const tags = releases.map(x => x.tag);
+  if (prefs.updateTag && !tags.includes(prefs.updateTag)) tags.push(prefs.updateTag);
+  $('uTag').textContent = '';
+  option($('uTag'), '', 'Dernière version');
+  for (const tag of tags) option($('uTag'), tag, tag + (releases.find(x => x.tag === tag)?.prerelease ? ' (préversion)' : ''));
+  $('uTag').value = prefs.updateTag;
+}
+async function startUpdates() {
+  $('uVersion').textContent = await desktop.version();
+  $('uCheck').onclick = () => checkUpdate();
+  $('uInstall').onclick = installUpdate;
+  $('uTag').onchange = () => { prefs.updateTag = $('uTag').value; found = null; $('uStatus').hidden = $('uNotes').hidden = true; autosave(); };
+  desktop.onUpdateProgress(({ received, total }) => {
+    if (!installing) return;
+    if (total > 0) $('uProgress').value = Math.min(100, Math.round(received / total * 100));
+    else $('uProgress').removeAttribute('value');
+    $('uSub').textContent = total > 0 ? `${mo(received)} sur ${mo(total)}` : mo(received);
+  });
+  if (!prefs.autoUpdate) return;
+  // Au démarrage, on cherche la dernière version sans déranger : un point rouge sur « Réglages ».
+  const r = await desktop.checkUpdate('').catch(() => null);
+  if (r?.status !== 'available') return;
+  $('bPrefs').classList.add('news');
+  flash(`La version ${r.latest} est disponible : ouvre les réglages.`);
 }
 
 /* ---------- Commandes ---------- */
@@ -1645,7 +1928,7 @@ addEventListener('keydown', e => {
 });
 
 $('idea').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); createMap('mind'); }
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); createMap(prefs.template); }
 });
 
 addEventListener('resize', () => { if (show) showSlide(); else { applyView(); placeEditor(); } });
@@ -1672,6 +1955,7 @@ addEventListener('beforeunload', () => {
       current = s.version === 2 ? s.current : 'ancienne';
     } catch { skipped++; }
   }
+  document.documentElement.classList.toggle('is-desktop', !!desktop);
   buildPanel(); buildPrefs();
   const last = entries.find(e => e.id === current);
   if (last) { doc = last.doc; selected = doc.root.id; } else current = null;
@@ -1685,6 +1969,7 @@ addEventListener('beforeunload', () => {
     await notice("Certaines cartes enregistrées n'ont pas pu être relues. Une copie de secours a été gardée.");
   }
   if (desktop) {
+    startUpdates().catch(console.error);
     // Les demandes sont traitées une par une.
     let queue = Promise.resolve();
     const next = () => { queue = queue.then(openPending).catch(console.error); };
