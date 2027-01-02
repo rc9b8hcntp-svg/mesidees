@@ -110,15 +110,17 @@ ipcMain.handle('autosave', (_e, data) => autosave(data));
 ipcMain.on('autosave-now', (e, data) => { e.returnValue = autosave(data); });
 
 const MAX_SIZE = 20 * 1024 * 1024;
-const readMap = (file) => {
-  if (fs.statSync(file).size > MAX_SIZE) throw new Error('fichier trop gros');
-  return fs.readFileSync(file, 'utf8');
+const readMap = (file, encoding = 'utf8', max = MAX_SIZE) => {
+  if (fs.statSync(file).size > max) throw new Error('fichier trop gros');
+  return fs.readFileSync(file, encoding);
 };
 
 ipcMain.handle('read', (_e, file) => (allowed.has(file) ? readMap(file) : null));
 
 const openFile = (file) => {
   try {
+    // Les .xmind sont seulement importés (lus en octets), jamais ajoutés aux fichiers réinscriptibles.
+    if (/\.xmind$/i.test(file)) return { path: file, data: readMap(file, null, 100 * 1024 * 1024) };
     const content = readMap(file);
     allow(file);
     return { path: file, content };
@@ -132,7 +134,7 @@ ipcMain.handle('take-pending', () => pending.splice(0).map(openFile));
 ipcMain.handle('open', async () => {
   const r = await dialog.showOpenDialog(win, {
     properties: ['openFile', 'multiSelections'],
-    filters: [{ name: 'Carte Mes Idées', extensions: ['idees', 'json'] }]
+    filters: [{ name: 'Carte Mes Idées', extensions: ['idees', 'json', 'xmind'] }]
   });
   return r.canceled ? [] : r.filePaths.map(openFile);
 });
@@ -153,7 +155,7 @@ ipcMain.handle('save', async (_e, { content, path: current, name }) => {
 });
 
 ipcMain.handle('export', async (_e, { name, ext, data }) => {
-  if (!['png', 'svg', 'md', 'json'].includes(ext)) return false;
+  if (!['png', 'svg', 'pdf', 'md', 'json'].includes(ext)) return false;
   const r = await dialog.showSaveDialog(win, {
     defaultPath: path.join(app.getPath('documents'), path.basename(name)),
     filters: [{ name: ext.toUpperCase(), extensions: [ext] }]

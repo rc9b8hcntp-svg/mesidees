@@ -5,17 +5,20 @@ Un logiciel de cartes mentales pour Windows et Mac. Tout est gratuit : aucun com
 ## Fonctionnalités
 
 - **Accueil** : nouvelles cartes à partir d'un modèle, cartes récentes avec aperçu
-- **Modèles** : carte mentale, diagramme logique, accolade, organigramme (on peut changer à tout moment)
+- **Modèles** : carte mentale, diagramme logique, accolade, organigramme, arbre, chronologie, arête de poisson (on peut changer à tout moment)
 - **Plusieurs cartes en même temps** : les cartes ouvertes restent dans la barre latérale, pour passer de l'une à l'autre ; « Ouvrir » permet de choisir plusieurs fichiers d'un coup
 - Ajouter, modifier, déplacer (glisser-déposer) et supprimer des idées
 - **Style** : formes, couleurs, bordures, taille et alignement du texte, thèmes de couleurs, tracé des branches, police, fond de page
+- **Liens, résumés et contours** : relier deux idées, résumer ou entourer une branche
+- **Mode focus** : se concentrer sur une seule branche
+- **Import XMind** : « Ouvrir » lit les fichiers `.xmind`
 - **Mode exposé** : la carte est présentée branche par branche, en plein écran
 - **Réglages** : démarrage, zoom, molette, orthographe, couleur principale, taille de l'interface, valeurs des nouvelles cartes, qualité des images, raccourcis clavier
 - **Sauvegarde** : exporter et importer toutes ses cartes dans un seul fichier
 - **Mise à jour** : chercher, télécharger et installer une nouvelle version depuis les réglages
 - Notes sur chaque idée, branches repliables, zoom, recherche, annuler / rétablir
 - Sauvegarde automatique, et fichiers `.idees` à ouvrir et enregistrer
-- Export en image PNG, en SVG ou en texte (Markdown)
+- Export en image PNG, en SVG, en PDF ou en texte (Markdown)
 
 ## Les fichiers `.idees`
 

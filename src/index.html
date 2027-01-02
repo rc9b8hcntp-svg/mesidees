@@ -106,6 +106,8 @@ input[type=checkbox]:checked::after{transform:translateX(16px)}
 .color button{min-height:30px;padding:2px 10px;font-size:12px}
 .color button[aria-pressed="true"]{background:var(--sunk);border-color:transparent;color:var(--soft)}
 .wide{width:100%;margin-top:8px}
+.field{width:100%;min-width:0;margin-top:8px;padding:7px 10px;background:var(--sunk);border:1px solid var(--line);border-radius:8px}
+.linkrow{display:flex;align-items:center;gap:6px}.linkrow button{margin-top:8px}
 .themes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .themes button{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 10px;font-size:12px}
 .themes span{display:flex}
@@ -254,6 +256,7 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
       <option value="">Exporter</option>
       <option value="png">Image PNG</option>
       <option value="svg">Image SVG</option>
+      <option value="pdf">Document PDF</option>
       <option value="md">Texte (Markdown)</option>
       <option value="saveas">Enregistrer sous…</option>
     </select>
@@ -304,6 +307,15 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
           <button data-align="center" aria-label="Centrer" title="Centrer"><svg class="icon"><use href="#i-ac"/></svg></button>
           <button data-align="right" aria-label="Aligner à droite" title="Aligner à droite"><svg class="icon"><use href="#i-ar"/></svg></button>
         </div>
+        <h2>Ajouts</h2>
+        <div class="chips">
+          <button id="sBoundary">Contour</button>
+          <button id="sSummary">Résumé</button>
+          <button id="sLink">Relier à…</button>
+          <button id="sFocus">Focus</button>
+        </div>
+        <input id="summaryText" class="field" maxlength="200" placeholder="Texte du résumé" aria-label="Texte du résumé">
+        <div id="links"></div>
         <h2>Pour aller vite</h2>
         <button class="wide" id="sLevel">Appliquer à tout ce niveau</button>
         <button class="wide" id="sReset">Réinitialiser le style</button>
@@ -432,7 +444,7 @@ body.presenting .node,body.presenting path{transition:opacity .35s}
   </div>
   <menu><button id="prefsClose" class="main">Fermer</button></menu>
 </dialog>
-<input type="file" id="file" accept=".idees,.json,application/json" multiple hidden>
+<input type="file" id="file" accept=".idees,.json,application/json,.xmind" multiple hidden>
 <input type="file" id="backupFile" accept=".json,application/json" hidden>
 <script>
 'use strict';
@@ -465,7 +477,10 @@ const TEMPLATES = {
   mind: { name: 'Carte mentale', hint: 'Branches de chaque côté', root: 'Mon idée', child: 'Idée', count: 4 },
   logic: { name: 'Diagramme logique', hint: 'De gauche à droite', root: 'Question', child: 'Réponse', count: 3 },
   brace: { name: 'Accolade', hint: 'Un tout et ses parties', root: 'Le tout', child: 'Partie', count: 3 },
-  org: { name: 'Organigramme', hint: 'De haut en bas', root: 'Équipe', child: 'Rôle', count: 3 }
+  org: { name: 'Organigramme', hint: 'De haut en bas', root: 'Équipe', child: 'Rôle', count: 3 },
+  tree: { name: 'Arbre', hint: 'Des listes sous chaque branche', root: 'Sujet', child: 'Branche', count: 3 },
+  timeline: { name: 'Chronologie', hint: 'Des étapes dans l\'ordre', root: 'Projet', child: 'Étape', count: 4 },
+  fish: { name: 'Arête de poisson', hint: 'Les causes d\'un problème', root: 'Problème', child: 'Cause', count: 4 }
 };
 const SHAPES = { rounded: 'Arrondi', rect: 'Carré', pill: 'Pilule', ellipse: 'Ovale', underline: 'Souligné', none: 'Aucune' };
 const MAP_OPTIONS = {
@@ -502,7 +517,9 @@ const COMMANDS = {
   remove: ['Supprimer', 'Delete'], fold: ['Replier / déplier', 'Space'], undo: ['Annuler', 'Ctrl+Z'], redo: ['Rétablir', 'Ctrl+Y'],
   save: ['Enregistrer', 'Ctrl+S'], saveAs: ['Enregistrer sous', 'Ctrl+Shift+S'], open: ['Ouvrir', 'Ctrl+O'], home: ['Nouvelle carte / accueil', 'Ctrl+N'],
   search: ['Chercher', 'Ctrl+F'], fit: ['Recentrer', 'Ctrl+0'], panel: ['Afficher le panneau de style', 'Ctrl+I'],
-  present: ['Mode exposé', 'F5'], prefs: ['Réglages', 'Ctrl+,'], help: ['Aide', 'F1']
+  present: ['Mode exposé', 'F5'],
+  before: ['Ajouter une idée avant', 'Shift+Enter'], parent: ['Ajouter une idée parente', 'Ctrl+Enter'], link: ['Relier à une autre idée', 'Ctrl+L'],
+  boundary: ['Contour autour de la branche', 'Ctrl+Shift+B'], summary: ['Résumé de la branche', 'Ctrl+Shift+U'], focus: ['Mode focus', 'Ctrl+Shift+F'], prefs: ['Réglages', 'Ctrl+,'], help: ['Aide', 'F1']
 };
 const ANYWHERE = ['save', 'saveAs', 'open', 'home', 'search', 'prefs'];
 
@@ -511,18 +528,20 @@ let doc, selected, current = null, entries = [], prefs = { ...DEFAULT_PREFS };
 let undoStack = [], redoStack = [], query = '', tab = 'idea';
 let view = { x: 0, y: 0, k: 1 }, boxes = new Map();
 let editing = null, show = null;
+// Idée de départ d'un lien en cours de tracé, et branche isolée par le mode focus.
+let linking = null, focusId = null;
 // Les cartes ouvertes en même temps, et pour chacune son historique et son cadrage.
 let opened = [];
 const sessions = new Map();
 
 /* ---------- Données ---------- */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const make = text => ({ id: uid(), text, note: '', color: null, slot: null, collapsed: false, side: null, style: {}, children: [] });
+const make = text => ({ id: uid(), text, note: '', color: null, slot: null, collapsed: false, side: null, boundary: false, summary: null, style: {}, children: [] });
 const defaultMap = () => ({ palette: prefs.palette, background: null, line: 'auto', width: 'normal', rainbow: true, font: prefs.font, spacing: prefs.spacing });
 function fromTemplate(key, starter = true) {
   const t = TEMPLATES[key], root = make(t.root);
   if (starter) for (let i = 0; i < t.count; i++) { const c = make(`${t.child} ${i + 1}`); c.slot = i; root.children.push(c); }
-  return { format: 'mesidees', version: 1, template: key, map: defaultMap(), root };
+  return { format: 'mesidees', version: 1, template: key, map: defaultMap(), links: [], root };
 }
 
 const isColor = v => /^#[0-9a-f]{6}$/i.test(v);
@@ -554,11 +573,17 @@ function clean(raw) {
       slot: Number.isInteger(n.slot) && n.slot >= 0 ? n.slot : null,
       collapsed: n.collapsed === true,
       side: n.side === 'left' || n.side === 'right' ? n.side : null,
+      boundary: n.boundary === true,
+      summary: typeof n.summary === 'string' ? n.summary.slice(0, 200) : null,
       style: cleanStyle(n.style),
       children: Array.isArray(n.children) ? n.children.map(c => walk(c, depth + 1)) : []
     };
   };
   const m = raw.map || {};
+  const root = walk(raw.root, 0);
+  const links = (Array.isArray(raw.links) ? raw.links : []).slice(0, 500)
+    .filter(l => l && seen.has(l.from) && seen.has(l.to) && l.from !== l.to)
+    .map(l => ({ id: typeof l.id === 'string' && /^[\w-]{1,40}$/.test(l.id) ? l.id : uid(), from: l.from, to: l.to, text: String(l.text ?? '').slice(0, 200) }));
   return {
     format: 'mesidees', version: 1,
     template: oneOf(raw.template, TEMPLATES, 'mind'),
@@ -571,7 +596,8 @@ function clean(raw) {
       font: oneOf(m.font, FONTS, 'systeme'),
       spacing: oneOf(m.spacing, MAP_OPTIONS.spacing, 'normal')
     },
-    root: walk(raw.root, 0)
+    links,
+    root
   };
 }
 function cleanPrefs(p) {
@@ -677,15 +703,17 @@ function assignSides(d) {
   }
 }
 
+const LISTS = ['tree', 'timeline', 'fish']; // structures dont les sous-branches sont des listes en retrait
+const PAD = 14;
 function layout(d, showAll = false) {
-  const kind = d.template;
+  const kind = d.template, lists = LISTS.includes(kind);
   if (kind === 'mind') assignSides(d);
   const gap = { compact: 0.6, normal: 1, wide: 1.7 }[d.map.spacing];
   const HGAP = Math.round((kind === 'brace' ? 66 : 56) * gap), VGAP = Math.round(14 * gap);
   const pal = PALETTES[d.map.palette];
   const out = new Map();
   const open = (n, depth) => showAll || depth === 0 || !n.collapsed;
-  const size = (n, depth, color, parent, side, index) => {
+  const size = (n, depth, color, parent, side, index, up) => {
     const st = styleFor(d, n, depth);
     const lines = wrap(n.text, st.font);
     measureCtx.font = st.font;
@@ -696,14 +724,29 @@ function layout(d, showAll = false) {
     if (depth === 1) color = d.map.rainbow ? pal.colors[(n.slot ?? index) % pal.colors.length] : pal.colors[0];
     if (depth === 0) color = pal.root;
     color = n.color || color;
-    const b = { node: n, depth, parent, side, color, st, lines, lh, tw, w: Math.ceil(w), h: Math.ceil(h), x: 0, y: 0, tree: 0, open: open(n, depth) };
+    const b = { node: n, depth, parent, side, up: !!up, color, st, lines, lh, tw, w: Math.ceil(w), h: Math.ceil(h), x: 0, y: 0, tree: 0, open: open(n, depth) };
+    b.pad = n.boundary ? PAD : 0;
+    b.sum = null;
+    if (depth && n.summary !== null) {
+      const sumLines = wrap(n.summary || 'Résumé', `italic 600 13px ${st.family}`);
+      b.sum = { lines: sumLines, w: Math.ceil(Math.max(...sumLines.map(t => measureCtx.measureText(t).width))), h: sumLines.length * 18 };
+    }
     out.set(n.id, b);
     if (b.open) n.children.forEach((c, i) => {
-      const childSide = kind === 'org' ? 'down' : kind !== 'mind' ? 'right' : depth === 0 ? c.side : side;
-      size(c, depth + 1, depth === 0 ? null : color, n, childSide, i);
+      let childSide = kind === 'org' ? 'down' : kind !== 'mind' ? 'right' : depth === 0 ? c.side : side;
+      let childUp = up;
+      if (lists) {
+        childSide = depth ? 'list' : kind === 'tree' ? 'down' : i % 2 === (kind === 'fish' ? 0 : 1) ? 'up' : 'down';
+        if (!depth) childUp = childSide === 'up';
+      }
+      size(c, depth + 1, depth === 0 ? null : color, n, childSide, i, childUp);
     });
-    if (kind === 'org') b.tree = Math.max(b.w, span(b.open ? n.children : [], HGAP / 2));
-    else b.tree = Math.max(b.h, kind === 'mind' && depth === 0 ? 0 : span(b.open ? n.children : [], VGAP));
+    const kids = b.open ? n.children.map(c => out.get(c.id)) : [];
+    if (lists) {
+      b.bw = Math.max(b.w, ...kids.map(k => 24 + k.bw)) + b.pad * 2 + (b.sum ? 34 + b.sum.w : 0);
+      b.bh = b.h + kids.reduce((s, k) => s + VGAP + k.bh, 0) + b.pad * 2;
+    } else if (kind === 'org') b.tree = Math.max(b.w, span(b.open ? n.children : [], HGAP / 2), b.sum ? b.sum.w : 0) + b.pad * 2;
+    else b.tree = Math.max(b.h, kind === 'mind' && depth === 0 ? 0 : span(b.open ? n.children : [], VGAP), b.sum ? b.sum.h : 0) + b.pad * 2;
     return b;
   };
   const span = (kids, g) => kids.reduce((s, c) => s + out.get(c.id).tree, 0) + Math.max(0, kids.length - 1) * g;
@@ -715,7 +758,7 @@ function layout(d, showAll = false) {
       for (const c of kids) {
         const b = out.get(c.id);
         b.x = x + (b.tree - b.w) / 2;
-        b.y = from.y + from.h + Math.round(48 * gap);
+        b.y = from.y + from.h + Math.round(48 * gap) + (from.sum ? PAD : 0);
         x += b.tree + HGAP / 2;
         if (b.open) place(c.children, b, side);
       }
@@ -730,9 +773,80 @@ function layout(d, showAll = false) {
       if (b.open) place(c.children, b, side);
     }
   };
-  if (kind === 'mind') for (const side of ['right', 'left']) place(d.root.children.filter(c => c.side === side), root, side);
+  // Bloc en liste : l'idée, puis ses sous-idées en retrait, vers le bas (dir 1) ou vers le haut (dir -1).
+  const placeList = (b, x, edge, dir) => {
+    b.x = x + b.pad;
+    b.y = dir > 0 ? edge + b.pad : edge - b.pad - b.h;
+    let at = edge + dir * (b.pad + b.h);
+    if (b.open) for (const c of b.node.children) {
+      const k = out.get(c.id);
+      at += dir * VGAP;
+      placeList(k, b.x + 24, at, dir);
+      at += dir * k.bh;
+    }
+  };
+  const branches = d.root.children.map(c => out.get(c.id));
+  if (kind === 'tree') {
+    let x = -(branches.reduce((s, b) => s + b.bw, 0) + Math.max(0, branches.length - 1) * HGAP / 2) / 2;
+    for (const b of branches) { placeList(b, x, root.y + root.h + Math.round(48 * gap), 1); x += b.bw + HGAP / 2; }
+  } else if (kind === 'timeline') {
+    const start = root.x + root.w + HGAP, end = { up: start, down: start };
+    let next = start;
+    for (const b of branches) {
+      const x = Math.max(next, end[b.side]);
+      placeList(b, x, b.up ? -36 : 36, b.up ? -1 : 1);
+      end[b.side] = x + b.bw + HGAP / 2;
+      next = x + b.pad + b.w / 2 + HGAP / 2;
+    }
+  } else if (kind === 'fish') {
+    // La tête est à droite : les arêtes partent vers la gauche.
+    const start = root.x - 70, end = { up: start, down: start };
+    let next = start;
+    for (const b of branches) {
+      const right = Math.min(next, end[b.side]);
+      placeList(b, right - b.bw, b.up ? -64 : 64, b.up ? -1 : 1);
+      end[b.side] = right - b.bw - HGAP / 2;
+      next = right - HGAP;
+    }
+  } else if (kind === 'mind') for (const side of ['right', 'left']) place(d.root.children.filter(c => c.side === side), root, side);
   else place(d.root.children, root, kind === 'org' ? 'down' : 'right');
+  decorate(d, out, out.get(d.root.id));
   return out;
+}
+
+const union = (a, b) => {
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+};
+// Calcule la place prise par les contours et les résumés, des feuilles vers la racine.
+function decorate(d, map, b) {
+  let inner = null;
+  if (b.open) for (const c of b.node.children) {
+    const r = decorate(d, map, map.get(c.id));
+    inner = inner ? union(inner, r) : r;
+  }
+  const own = { x: b.x, y: b.y, w: b.w, h: b.h };
+  let r = inner ? union(own, inner) : own;
+  b.frame = null;
+  if (b.node.boundary) r = b.frame = { x: r.x - 10, y: r.y - 10, w: r.w + 20, h: r.h + 20 };
+  if (b.sum) {
+    const s = b.sum, what = inner || own;
+    if (d.template === 'org') {
+      const y = Math.max(what.y + what.h, r.y + r.h) + 8, mid = what.x + what.w / 2;
+      s.path = `M${what.x} ${y}Q${what.x} ${y + 8} ${what.x + 8} ${y + 8}H${mid - 6}L${mid} ${y + 14}L${mid + 6} ${y + 8}H${what.x + what.w - 8}Q${what.x + what.w} ${y + 8} ${what.x + what.w} ${y}`;
+      s.tx = mid; s.ty = y + 30; s.anchor = 'middle';
+      s.rect = { x: Math.min(what.x, mid - s.w / 2), y, w: Math.max(what.w, s.w), h: 22 + s.h };
+    } else {
+      const dir = b.side === 'left' ? -1 : 1;
+      const x = (dir > 0 ? Math.max(what.x + what.w, r.x + r.w) : Math.min(what.x, r.x)) + 8 * dir;
+      const top = what.y, bottom = what.y + what.h, mid = (top + bottom) / 2, k = Math.min(8, what.h / 4);
+      s.path = `M${x} ${top}Q${x + 8 * dir} ${top} ${x + 8 * dir} ${top + k}V${mid - k}L${x + 14 * dir} ${mid}L${x + 8 * dir} ${mid + k}V${bottom - k}Q${x + 8 * dir} ${bottom} ${x} ${bottom}`;
+      s.tx = x + 20 * dir; s.ty = mid - s.h / 2 + 13; s.anchor = dir > 0 ? 'start' : 'end';
+      s.rect = { x: dir > 0 ? x : x - 20 - s.w, y: Math.min(top, mid - s.h / 2), w: 20 + s.w, h: Math.max(what.h, s.h) };
+    }
+    r = union(r, s.rect);
+  }
+  return r;
 }
 
 /* ---------- Dessin ---------- */
@@ -764,7 +878,13 @@ function looks(d, b, t) {
 
 function linkPath(d, p, b) {
   const kind = d.template;
-  const style = d.map.line === 'auto' ? (kind === 'org' ? 'smooth' : 'curve') : d.map.line;
+  // Dans une liste en retrait : un trait vertical depuis le parent, puis vers l'idée.
+  if (b.side === 'list') return `M${p.x + 14} ${b.up ? p.y : p.y + p.h}V${b.y + b.h / 2}H${b.x}`;
+  if (kind === 'timeline' || kind === 'fish') {
+    const cx = b.x + b.w / 2, edge = b.up ? b.y + b.h : b.y;
+    return kind === 'timeline' ? `M${cx} 0V${edge}` : `M${cx + 40} 0L${cx} ${edge}`;
+  }
+  const style = d.map.line === 'auto' ? (kind === 'org' || kind === 'tree' ? 'smooth' : 'curve') : d.map.line;
   const down = b.side === 'down', right = b.side === 'right';
   const under = o => o.st.shape === 'underline';
   const x1 = down ? p.x + p.w / 2 : right ? p.x + p.w : p.x;
@@ -802,6 +922,14 @@ function paint(g, d, map, opts = {}) {
   const thick = { thin: 0.6, normal: 1, thick: 1.9 }[d.map.width];
   const dim = id => opts.focus && !opts.focus.has(id);
   const line = (path, color, width, faded) => el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': width * thick, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...(faded ? { opacity: 0.12 } : {}) }, g);
+  for (const b of map.values()) {
+    const f = b.frame;
+    if (f) el('rect', { x: f.x, y: f.y, width: f.w, height: f.h, rx: 14, fill: b.color, 'fill-opacity': 0.08, stroke: b.color, 'stroke-width': 1.8, 'stroke-dasharray': '7 5', ...(dim(b.node.id) ? { opacity: 0.12 } : {}) }, g);
+  }
+  if (d.template === 'timeline' || d.template === 'fish') {
+    const root = map.get(d.root.id), xs = d.root.children.map(c => map.get(c.id)).map(b => b.x + b.w / 2 + (d.template === 'fish' ? 40 : 0));
+    if (xs.length) line(d.template === 'fish' ? `M${root.x} 0H${Math.min(...xs)}` : `M${root.x + root.w} 0H${Math.max(...xs)}`, root.color, 3.5);
+  }
   if (d.template === 'brace') {
     for (const p of map.values()) {
       const kids = p.open ? p.node.children.map(c => map.get(c.id)) : [];
@@ -840,12 +968,46 @@ function paint(g, d, map, opts = {}) {
       el('title', {}, ng).textContent = n.note;
     }
     if (!b.open && n.children.length) {
-      const down = b.side === 'down';
-      const cx = down ? b.x + b.w / 2 : b.side === 'right' ? b.x + b.w + 14 : b.x - 14;
-      const cy = down ? b.y + b.h + 14 : b.y + b.h / 2;
+      const down = b.side === 'down' || b.side === 'up';
+      const cx = down ? b.x + b.w / 2 : b.side === 'left' ? b.x - 14 : b.x + b.w + 14;
+      const cy = b.side === 'up' ? b.y - 14 : down ? b.y + b.h + 14 : b.y + b.h / 2;
       const badge = el('g', { 'data-fold': n.id }, ng);
       el('circle', { cx, cy, r: 11, fill: b.color }, badge);
       el('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', 'font-family': st.family, 'font-size': 11, 'font-weight': 700, fill: contrast(b.color) }, badge).textContent = countAll(n) - 1;
+    }
+  }
+  const ink = d.map.background ? contrast(expand(d.map.background)) : t.ink;
+  for (const b of map.values()) {
+    const s = b.sum;
+    if (!s) continue;
+    const sg = el('g', { 'data-id': b.node.id, class: 'node', ...(dim(b.node.id) ? { opacity: 0.12 } : {}) }, g);
+    el('path', { d: s.path, fill: 'none', stroke: b.color, 'stroke-width': 2, 'stroke-linecap': 'round' }, sg);
+    const text = el('text', { 'text-anchor': s.anchor, 'font-family': b.st.family, 'font-size': 13, 'font-weight': 600, 'font-style': 'italic', fill: ink }, sg);
+    s.lines.forEach((l, i) => { el('tspan', { x: s.tx, y: s.ty + i * 18 }, text).textContent = l; });
+  }
+  // Point où la ligne qui joint deux centres sort du cadre d'une idée.
+  const edge = (b, tx, ty) => {
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = tx - cx, dy = ty - cy;
+    const k = 1 / Math.max(Math.abs(dx) / (b.w / 2 + 4), Math.abs(dy) / (b.h / 2 + 4), 1);
+    return [cx + dx * k, cy + dy * k];
+  };
+  for (const l of d.links || []) {
+    const a = map.get(l.from), z = map.get(l.to);
+    if (!a || !z) continue;
+    const ax = a.x + a.w / 2, ay = a.y + a.h / 2, zx = z.x + z.w / 2, zy = z.y + z.h / 2;
+    const len = Math.hypot(zx - ax, zy - ay) || 1, bend = Math.min(60, len / 4);
+    const mx = (ax + zx) / 2 - (zy - ay) / len * bend, my = (ay + zy) / 2 + (zx - ax) / len * bend;
+    const [x1, y1] = edge(a, mx, my), [x2, y2] = edge(z, mx, my);
+    const lg = el('g', { 'pointer-events': 'none', ...(dim(l.from) && dim(l.to) ? { opacity: 0.12 } : {}) }, g);
+    el('path', { d: `M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}`, fill: 'none', stroke: t.accent, 'stroke-width': 2, 'stroke-dasharray': '8 5' }, lg);
+    const ang = Math.atan2(y2 - my, x2 - mx), head = o => `${x2 - 11 * Math.cos(ang + o)} ${y2 - 11 * Math.sin(ang + o)}`;
+    el('path', { d: `M${x2} ${y2}L${head(0.45)}L${head(-0.45)}Z`, fill: t.accent }, lg);
+    if (l.text) {
+      const x = (x1 + 2 * mx + x2) / 4, y = (y1 + 2 * my + y2) / 4;
+      measureCtx.font = `600 12px ${FONTS[d.map.font].css}`;
+      const w = measureCtx.measureText(l.text).width + 14;
+      el('rect', { x: x - w / 2, y: y - 11, width: w, height: 22, rx: 11, fill: t.panel, stroke: t.accent, 'stroke-width': 1 }, lg);
+      el('text', { x, y: y + 4, 'text-anchor': 'middle', 'font-family': FONTS[d.map.font].css, 'font-size': 12, 'font-weight': 600, fill: t.ink }, lg).textContent = l.text;
     }
   }
 }
@@ -862,7 +1024,8 @@ function render() {
   if (!boxes.has(selected)) selected = doc.root.id;
   const g = $('view');
   g.textContent = '';
-  paint(g, doc, boxes, show ? { focus: show.slides[show.i].focus } : { sel: selected, query });
+  if (focusId && !boxes.has(focusId)) focusId = null;
+  paint(g, doc, boxes, show ? { focus: show.slides[show.i].focus } : { sel: selected, query, focus: focusId && branchIds(find(focusId).node) });
   $('map').style.backgroundColor = doc.map.background || '';
   $('map').classList.toggle('dots', prefs.dots && !doc.map.background);
   applyView();
@@ -884,6 +1047,7 @@ function render() {
   syncTitle();
   renderTabs();
 }
+const branchIds = (n, set = new Set()) => { set.add(n.id); n.children.forEach(c => branchIds(c, set)); return set; };
 const mapName = d => d.root.text.split('\n')[0] || 'Sans titre';
 // Le nom d'une carte n'apparaît sur la fenêtre que lorsque cette carte est affichée.
 function syncTitle() {
@@ -894,8 +1058,11 @@ function bounds(map, ids) {
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
   for (const o of map.values()) {
     if (ids && !ids.has(o.node.id)) continue;
-    a = Math.min(a, o.x - 30); b = Math.min(b, o.y - 12);
-    c = Math.max(c, o.x + o.w + 30); d = Math.max(d, o.y + o.h + 28);
+    for (const r of [o, o.frame, o.sum && o.sum.rect]) {
+      if (!r) continue;
+      a = Math.min(a, r.x - 30); b = Math.min(b, r.y - 12);
+      c = Math.max(c, r.x + r.w + 30); d = Math.max(d, r.y + r.h + 28);
+    }
   }
   return { x: a, y: b, w: c - a, h: d - b };
 }
@@ -908,8 +1075,9 @@ function fit() { view = viewFor(bounds(boxes), 1.2); applyView(); placeEditor();
 function openingView() {
   if (prefs.zoom === 'fit') return fit();
   const r = $('map').getBoundingClientRect(), root = boxes.get(doc.root.id), k = Number(prefs.zoom);
-  view = { k, x: r.width / 2, y: doc.template === 'org' ? 60 - root.y * k : r.height / 2 };
-  if (doc.template === 'logic' || doc.template === 'brace') view.x = 40 - root.x * k;
+  view = { k, x: r.width / 2, y: doc.template === 'org' || doc.template === 'tree' ? 60 - root.y * k : r.height / 2 };
+  if (['logic', 'brace', 'timeline'].includes(doc.template)) view.x = 40 - root.x * k;
+  if (doc.template === 'fish') view.x = r.width - 40 - (root.x + root.w) * k;
   applyView();
 }
 function reveal(id) {
@@ -948,6 +1116,74 @@ function add(asSibling) {
   render(); reveal(child.id);
   startEdit(child.id, { before, isNew: true });
 }
+function addBefore() {
+  commit();
+  const { node, parent } = find(selected);
+  if (!parent) return;
+  const i = parent.children.indexOf(node);
+  add(true);
+  if (!editing) return;
+  const added = find(editing.id).node;
+  parent.children.splice(parent.children.indexOf(added), 1);
+  parent.children.splice(i, 0, added);
+  render(); reveal(added.id); placeEditor();
+}
+function addParent() {
+  commit();
+  const { node, parent } = find(selected);
+  if (!parent) return;
+  if (countAll(doc.root) >= MAX_NODES) return flash('La carte a atteint sa taille maximale.');
+  const before = snapshot();
+  const added = make('');
+  if (parent === doc.root) {
+    parent.children.forEach((c, i) => c.slot ??= i);
+    Object.assign(added, { slot: node.slot, side: node.side, color: node.color });
+    Object.assign(node, { slot: null, side: null, color: null });
+  }
+  parent.children[parent.children.indexOf(node)] = added;
+  added.children.push(node);
+  selected = added.id;
+  render(); reveal(added.id);
+  startEdit(added.id, { before, isNew: true });
+}
+function toggleBoundary() {
+  commit();
+  const { node } = find(selected);
+  remember();
+  node.boundary = !node.boundary;
+  changed();
+}
+function toggleSummary() {
+  commit();
+  const { node, parent } = find(selected);
+  if (!parent) return flash('Choisis une branche pour la résumer.');
+  remember();
+  node.summary = node.summary === null ? '' : null;
+  changed();
+  if (node.summary === '') { tab = 'idea'; if (!prefs.panel) togglePanel(); render(); $('summaryText').focus(); }
+}
+function startLink() {
+  commit();
+  linking = linking ? null : selected;
+  flash(linking ? "Clique sur l'idée à relier (Échap pour annuler)." : 'Lien annulé.');
+}
+function endLink(id) {
+  const from = linking;
+  linking = null;
+  if (!find(from) || from === id) return flash('Lien annulé.');
+  if (doc.links.some(l => l.from === from && l.to === id)) return flash('Ces deux idées sont déjà reliées.');
+  remember();
+  doc.links.push({ id: uid(), from, to: id, text: '' });
+  selected = from;
+  changed();
+}
+function toggleFocus() {
+  commit();
+  focusId = focusId ? null : selected;
+  render();
+  view = viewFor(bounds(boxes, focusId ? branchIds(find(focusId).node) : null), 1.6); applyView();
+  flash(focusId ? 'Mode focus (Échap pour quitter).' : 'Toute la carte est affichée.');
+}
 async function remove() {
   commit();
   const { node, parent } = find(selected);
@@ -956,6 +1192,8 @@ async function remove() {
   remember();
   const i = parent.children.indexOf(node);
   parent.children.splice(i, 1);
+  const gone = branchIds(node);
+  doc.links = doc.links.filter(l => !gone.has(l.from) && !gone.has(l.to));
   selected = (parent.children[Math.min(i, parent.children.length - 1)] || parent).id;
   changed();
 }
@@ -983,6 +1221,18 @@ function reorder(step) {
 }
 function navigate(key) {
   const b = boxes.get(selected), n = b.node, org = doc.template === 'org';
+  // Arbre, chronologie et arête de poisson : on va à l'idée la plus proche dans la direction de la flèche.
+  if (LISTS.includes(doc.template)) {
+    const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key] || [0, 0];
+    let best = null, score = Infinity;
+    for (const o of boxes.values()) {
+      const x = o.x + o.w / 2 - b.x - b.w / 2, y = o.y + o.h / 2 - b.y - b.h / 2, ahead = x * dx + y * dy;
+      const value = ahead + 3 * Math.abs(x * dy - y * dx);
+      if (ahead > 4 && value < score) { best = o; score = value; }
+    }
+    if (best) select(best.node.id);
+    return;
+  }
   const [prev, next] = org ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
   if (key === prev || key === next) {
     const same = [...boxes.values()].filter(o => o.depth === b.depth && o.side === b.side).sort((p, q) => org ? p.x - q.x : p.y - q.y);
@@ -1133,6 +1383,16 @@ function buildPanel() {
   $('sBold').onclick = () => setStyle('bold', !boxes.get(selected).node.style.bold && boxes.get(selected).st.weight === 400);
   $('sItalic').onclick = () => setStyle('italic', !find(selected).node.style.italic);
   for (const b of $$('[data-align]')) b.onclick = () => setStyle('align', b.dataset.align === 'center' ? null : b.dataset.align);
+  $('sBoundary').onclick = toggleBoundary;
+  $('sSummary').onclick = toggleSummary;
+  $('sLink').onclick = startLink;
+  $('sFocus').onclick = toggleFocus;
+  $('summaryText').onchange = () => {
+    const { node } = find(selected), value = $('summaryText').value.trim();
+    if (node.summary === null || node.summary === value) return;
+    remember(); node.summary = value; changed();
+  };
+  $('summaryText').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
   $('sLevel').onclick = applyLevel;
   $('sReset').onclick = () => { commit(); const { node } = find(selected); remember(); node.style = {}; node.color = null; changed(); };
   for (const sel of $$('select[data-map]')) {
@@ -1182,8 +1442,39 @@ function syncPanel() {
   for (const x of $$('[data-palette]')) x.setAttribute('aria-pressed', String(x.dataset.palette === doc.map.palette));
   $('rainbow').checked = doc.map.rainbow;
   showColor($('bgColor'), doc.map.background, expand(t.bg));
+  $('sBoundary').setAttribute('aria-pressed', String(!!n.boundary));
+  $('sSummary').setAttribute('aria-pressed', String(n.summary !== null));
+  $('sSummary').disabled = n === doc.root;
+  $('sFocus').setAttribute('aria-pressed', String(!!focusId));
+  $('summaryText').hidden = n.summary === null;
+  if (document.activeElement !== $('summaryText')) $('summaryText').value = n.summary || '';
+  syncLinks(n);
   $('note').spellcheck = prefs.spellcheck;
   if (document.activeElement !== $('note')) $('note').value = n.note;
+}
+// Les liens de l'idée sélectionnée : texte modifiable et suppression.
+let linksKey = '';
+function syncLinks(n) {
+  const mine = doc.links.filter(l => l.from === n.id || l.to === n.id);
+  const key = JSON.stringify([n.id, mine.map(l => [l, find(l.from === n.id ? l.to : l.from)?.node.text])]);
+  if (key === linksKey) return;
+  linksKey = key;
+  $('links').textContent = '';
+  for (const l of mine) {
+    const other = find(l.from === n.id ? l.to : l.from)?.node;
+    if (!other) continue;
+    const row = document.createElement('div');
+    row.className = 'linkrow';
+    const input = document.createElement('input');
+    input.className = 'field'; input.maxLength = 200; input.value = l.text;
+    input.placeholder = `Lien ${l.from === n.id ? '→' : '←'} ${other.text.split('\n')[0]}`;
+    input.setAttribute('aria-label', input.placeholder);
+    input.onchange = () => { remember(); doc.links.find(x => x.id === l.id).text = input.value.trim(); changed(); };
+    input.onkeydown = e => { if (e.key === 'Enter') input.blur(); };
+    row.appendChild(input);
+    button(row, '✕', () => { remember(); doc.links = doc.links.filter(x => x.id !== l.id); changed(); }).setAttribute('aria-label', 'Supprimer le lien');
+    $('links').appendChild(row);
+  }
 }
 function togglePanel() {
   commit();
@@ -1240,6 +1531,7 @@ map.addEventListener('pointerdown', e => {
   const badge = e.target.closest('[data-fold]');
   if (badge) { fold(badge.dataset.fold); return; }
   const g = e.button === 0 && e.target.closest('[data-id]');
+  if (linking) { if (g) endLink(g.dataset.id); else { linking = null; flash('Lien annulé.'); } return; }
   drag = { id: g ? g.dataset.id : null, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, moved: false, drop: null };
   if (g) { selected = g.dataset.id; render(); }
 });
@@ -1264,18 +1556,20 @@ map.addEventListener('pointermove', e => {
 });
 
 function moveGhost(e) {
-  const p = toWorld(e), src = boxes.get(drag.id), t = theme(), org = doc.template === 'org';
+  const p = toWorld(e), src = boxes.get(drag.id), t = theme();
   $$('.ghost').forEach(n => n.remove());
   drag.drop = null;
   const ghost = attrs => el('rect', { class: 'ghost', 'pointer-events': 'none', ...attrs }, $('view'));
   for (const b of boxes.values()) {
     if (contains(src.node, b.node.id)) continue;
     if (p.x < b.x || p.x > b.x + b.w || p.y < b.y || p.y > b.y + b.h) continue;
-    const part = org ? (p.x - b.x) / b.w : (p.y - b.y) / b.h;
+    const org = doc.template === 'org' || (b.depth === 1 && LISTS.includes(doc.template));
+    let part = org ? (p.x - b.x) / b.w : (p.y - b.y) / b.h;
+    if (org && doc.template === 'fish') part = 1 - part;
     const where = b.depth === 0 ? 'in' : part < 0.28 ? 'before' : part > 0.72 ? 'after' : 'in';
     drag.drop = { id: b.node.id, where, side: p.x < 0 ? 'left' : 'right' };
     if (where === 'in') ghost({ x: b.x - 6, y: b.y - 6, width: b.w + 12, height: b.h + 12, rx: 16, fill: 'none', stroke: t.accent, 'stroke-width': 3, 'stroke-dasharray': '7 5' });
-    else if (org) ghost({ x: where === 'before' ? b.x - 8 : b.x + b.w + 4, y: b.y, width: 4, height: b.h, rx: 2, fill: t.accent });
+    else if (org) ghost({ x: (where === 'before') !== (doc.template === 'fish') ? b.x - 8 : b.x + b.w + 4, y: b.y, width: 4, height: b.h, rx: 2, fill: t.accent });
     else ghost({ x: b.x, y: where === 'before' ? b.y - 9 : b.y + b.h + 5, width: b.w, height: 4, rx: 2, fill: t.accent });
     break;
   }
@@ -1509,12 +1803,104 @@ async function openMap() {
   try { await loadFiles(await desktop.open()); }
   catch (err) { notice('Ouverture impossible : ' + err.message); }
 }
+/* ---------- Import des fichiers .xmind ---------- */
+// Un fichier .xmind est une archive zip : content.json (récent) ou content.xml (ancien).
+async function unzip(data, wanted) {
+  const v = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  let end = data.length - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error("ce n'est pas un fichier XMind.");
+  let at = v.getUint32(end + 16, true);
+  for (let i = v.getUint16(end + 10, true); i > 0; i--) {
+    const method = v.getUint16(at + 10, true), packed = v.getUint32(at + 20, true), size = v.getUint32(at + 24, true);
+    const nameLen = v.getUint16(at + 28, true), local = v.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(data.subarray(at + 46, at + 46 + nameLen));
+    at += 46 + nameLen + v.getUint16(at + 30, true) + v.getUint16(at + 32, true);
+    if (name !== wanted) continue;
+    if (size > 30e6) throw new Error('carte trop grande.');
+    const start = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    const raw = data.slice(start, start + packed);
+    if (method === 0) return new TextDecoder().decode(raw);
+    if (method !== 8) throw new Error('compression non prise en charge.');
+    return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  return null;
+}
+// Les anciens fichiers (XML) sont ramenés à la même forme que les récents (JSON).
+function xmlSheets(text) {
+  const xml = new DOMParser().parseFromString(text, 'application/xml');
+  const kids = (e, name) => e ? [...e.children].filter(c => c.localName === name) : [];
+  const first = (e, name) => kids(e, name)[0];
+  const title = e => first(e, 'title')?.textContent || '';
+  const topic = t => {
+    const children = {};
+    for (const group of kids(first(t, 'children'), 'topics')) children[group.getAttribute('type')] = kids(group, 'topic').map(topic);
+    const ranged = (box, name) => kids(first(t, box), name).map(b => ({ range: b.getAttribute('range'), topicId: b.getAttribute('topic-id') }));
+    return {
+      id: t.getAttribute('id'), title: title(t), structureClass: t.getAttribute('structure-class'), children,
+      notes: { plain: { content: first(first(t, 'notes'), 'plain')?.textContent || '' } },
+      boundaries: ranged('boundaries', 'boundary'), summaries: ranged('summaries', 'summary')
+    };
+  };
+  return kids(xml.documentElement, 'sheet').map(s => ({
+    title: title(s), rootTopic: topic(first(s, 'topic')),
+    relationships: kids(first(s, 'relationships'), 'relationship').map(r => ({ end1Id: r.getAttribute('end1'), end2Id: r.getAttribute('end2'), title: title(r) }))
+  }));
+}
+function xmindMap(sheet) {
+  const ids = new Map();
+  let total = 0;
+  const range = r => (String(r || '').match(/\d+/g) || []).map(Number);
+  const topic = (t, depth) => {
+    if (!t || ++total > MAX_NODES || depth > 500) throw new Error('carte illisible ou trop grande.');
+    const n = make(String(t.title || 'Sans titre'));
+    ids.set(t.id, n.id);
+    n.note = String(t.notes?.plain?.content || '').trim();
+    n.collapsed = t.branch === 'folded';
+    const attached = t.children?.attached || [];
+    n.children = attached.map(c => topic(c, depth + 1));
+    for (const b of t.boundaries || []) {
+      const [a, z] = range(b.range);
+      if (a === undefined) n.boundary = true; else n.children.slice(a, (z ?? a) + 1).forEach(c => c.boundary = true);
+    }
+    // Un résumé XMind couvre des sous-idées voisines : il est posé sur l'idée qui les porte.
+    const texts = (t.summaries || []).map(s => (t.children?.summary || []).find(x => x.id === s.topicId)?.title || '').filter(Boolean);
+    if ((t.summaries || []).length) {
+      const [a, z] = range(t.summaries[0].range);
+      const target = a !== undefined && a === z && n.children[a] ? n.children[a] : n;
+      target.summary = texts.join('\n');
+    }
+    return n;
+  };
+  const s = String(sheet.rootTopic?.structureClass || '');
+  const template = s.includes('org-chart') ? 'org' : s.includes('logic') ? 'logic' : s.includes('brace') ? 'brace'
+    : s.includes('tree') ? 'tree' : s.includes('timeline') ? 'timeline' : s.includes('fishbone') ? 'fish' : 'mind';
+  const root = topic(sheet.rootTopic, 0);
+  // Les idées flottantes deviennent des branches : rien n'est perdu.
+  for (const t of sheet.rootTopic.children?.detached || []) root.children.push(topic(t, 1));
+  const links = (sheet.relationships || []).map(r => ({ from: ids.get(r.end1Id), to: ids.get(r.end2Id), text: r.title || '' }));
+  return clean({ format: 'mesidees', template, map: defaultMap(), root, links });
+}
+// Chaque feuille du fichier devient une carte ; le .xmind n'est jamais réécrit.
+async function importXmind(f) {
+  const json = await unzip(f.data, 'content.json');
+  const xml = json === null ? await unzip(f.data, 'content.xml') : null;
+  if (json === null && xml === null) throw new Error('contenu XMind introuvable (fichier protégé par mot de passe ?).');
+  const sheets = json !== null ? JSON.parse(json) : xmlSheets(xml);
+  const added = sheets.map(sheet => ({ id: uid(), path: null, dirty: true, updated: Date.now(), doc: xmindMap(sheet) }));
+  if (!added.length) throw new Error('aucune carte dans ce fichier.');
+  entries.unshift(...added);
+  for (const e of [...added].reverse()) openMapEntry(e);
+  autosave();
+}
+
 // Les fichiers sont ouverts un par un : un fichier illisible n'empêche pas d'ouvrir les autres.
 async function loadFiles(files) {
   for (const f of files) {
     try {
       if (f.error) throw new Error(f.error);
-      await loadFile(clean(JSON.parse(f.content)), f.path);
+      if (/\.xmind$/i.test(f.path)) await importXmind(f);
+      else await loadFile(clean(JSON.parse(f.content)), f.path);
     } catch (err) { await notice(`Ouverture impossible (${f.path.split(/[\\/]/).pop()}) : ${err.message}`); }
   }
 }
@@ -1522,7 +1908,7 @@ $('file').addEventListener('change', async () => {
   const chosen = [...$('file').files];
   $('file').value = '';
   await loadFiles(await Promise.all(chosen.map(async f => {
-    try { return { path: f.name, content: await f.text() }; }
+    try { return /\.xmind$/i.test(f.name) ? { path: f.name, data: new Uint8Array(await f.arrayBuffer()) } : { path: f.name, content: await f.text() }; }
     catch (err) { return { path: f.name, error: err.message }; }
   })));
 });
@@ -1572,8 +1958,8 @@ function buildSvg(transparent) {
   paint(svg, doc, m);
   return { text: new XMLSerializer().serializeToString(svg), w: bb.w + 40, h: bb.h + 40 };
 }
-function pngBlob() {
-  const s = buildSvg(prefs.pngTransparent);
+function pngBlob(type = 'image/png', transparent = prefs.pngTransparent) {
+  const s = buildSvg(transparent);
   const scale = Math.min(Number(prefs.pngScale), 8000 / Math.max(s.w, s.h), Math.sqrt(32e6 / (s.w * s.h)));
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -1581,11 +1967,31 @@ function pngBlob() {
       const c = document.createElement('canvas');
       c.width = Math.ceil(s.w * scale); c.height = Math.ceil(s.h * scale);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(b => b ? resolve(b) : reject(new Error('image trop grande')), 'image/png');
+      c.toBlob(b => b ? resolve(Object.assign(b, { px: [c.width, c.height], size2: [s.w, s.h] })) : reject(new Error('image trop grande')), type, 0.93);
     };
     img.onerror = () => reject(new Error('image illisible'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.text);
   });
+}
+// Un PDF d'une page, à la taille de la carte, contenant son image.
+async function pdfBlob() {
+  const jpg = await pngBlob('image/jpeg', false);
+  const k = Math.min(0.75, 14000 / Math.max(...jpg.size2)), [w, h] = jpg.size2.map(v => (v * k).toFixed(2));
+  const draw = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`;
+  const objects = [
+    ['<</Type/Catalog/Pages 2 0 R>>'],
+    ['<</Type/Pages/Kids[3 0 R]/Count 1>>'],
+    [`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`],
+    [`<</Type/XObject/Subtype/Image/Width ${jpg.px[0]}/Height ${jpg.px[1]}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.size}>>\nstream\n`, jpg, '\nendstream'],
+    [`<</Length ${draw.length}>>\nstream\n${draw}\nendstream`]
+  ];
+  const parts = ['%PDF-1.4\n'], offsets = [];
+  let at = parts[0].length;
+  const push = p => { parts.push(p); at += typeof p === 'string' ? p.length : p.size; };
+  objects.forEach((o, i) => { offsets.push(at); push(`${i + 1} 0 obj\n`); o.forEach(push); push('\nendobj\n'); });
+  const xref = at;
+  push(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
 }
 function outline() {
   const out = [];
@@ -1601,6 +2007,7 @@ function outline() {
 const exporters = {
   png: async () => { try { await exportFile('png', await pngBlob()); } catch (err) { flash('Export impossible : ' + err.message); } },
   svg: () => exportFile('svg', new Blob([buildSvg(false).text], { type: 'image/svg+xml' })),
+  pdf: async () => { try { await exportFile('pdf', await pdfBlob()); } catch (err) { flash('Export impossible : ' + err.message); } },
   md: () => exportFile('md', new Blob([outline()], { type: 'text/markdown' })),
   saveas: () => saveMap(true)
 };
@@ -1751,6 +2158,7 @@ function openPrefs(page) {
 function openHelp() {
   commit();
   const rows = Object.entries(COMMANDS).map(([cmd, [label]]) => [pretty(keyOf(cmd)), label]);
+  // « Maj + Entrée » sert aussi dans la zone de texte, pour aller à la ligne.
   rows.push(['Double-clic', 'Modifier le texte'], ['Maj + Entrée', 'Aller à la ligne dans une idée'], ['Flèches', 'Se déplacer dans la carte'], ['Alt + flèches', "Changer l'ordre"]);
   $('helpTable').textContent = '';
   for (const [k, label] of rows) { const tr = $('helpTable').insertRow(); tr.insertCell().textContent = k; tr.insertCell().textContent = label; }
@@ -1952,7 +2360,8 @@ const commands = {
   undo: () => { commit(); restore(undoStack, redoStack); }, redo: () => { commit(); restore(redoStack, undoStack); },
   save: () => saveMap(false), saveAs: () => saveMap(true), open: openMap, home: goHome,
   search: () => $('search').focus(), fit: () => { commit(); render(); fit(); }, panel: togglePanel,
-  present, prefs: openPrefs, help: openHelp
+  present, prefs: openPrefs, help: openHelp,
+  before: addBefore, parent: addParent, link: startLink, boundary: toggleBoundary, summary: toggleSummary, focus: toggleFocus
 };
 const buttons = {
   bHome: goHome, bOpen: openMap, bSave: () => saveMap(false), bChild: commands.child, bSibling: commands.sibling, bFold: commands.fold,
@@ -2007,6 +2416,10 @@ addEventListener('keydown', e => {
     else if (['ArrowLeft', 'ArrowUp', 'Backspace', 'PageUp'].includes(e.key)) { e.preventDefault(); step(-1); }
     else if (e.key === 'Escape' || commandFor(combo(e)) === 'present') { e.preventDefault(); stopShow(); }
     return;
+  }
+  if (e.key === 'Escape' && $('home').hidden) {
+    if (linking) { linking = null; return flash('Lien annulé.'); }
+    if (focusId) return toggleFocus();
   }
   const k = combo(e), cmd = k && commandFor(k);
   const ctrl = e.ctrlKey || e.metaKey;
